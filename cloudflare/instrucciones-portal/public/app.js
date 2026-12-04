@@ -67,7 +67,7 @@ function renderCatalog() {
   $("#empty").hidden = visible.length > 0;
   $("#catalog").innerHTML = visible.map((item) => {
     const edit = state.role === "admin" ? `<button class="edit-button" data-edit="${item.id}" title="Editar instrucción" aria-label="Editar ${escapeHtml(item.title)}">✎</button>` : "";
-    const thumbnail = item.has_thumbnail ? `<img class="instruction-cover" src="/api/instructions/${item.id}/thumbnail" alt="Portada de ${escapeHtml(item.title)}" loading="lazy" />` : "";
+    const thumbnail = item.has_thumbnail ? `<img class="instruction-cover" src="/api/instructions/${item.id}/thumbnail?v=${encodeURIComponent(item.version)}" alt="Portada de ${escapeHtml(item.title)}" loading="lazy" />` : "";
     return `<article class="card">
       <button class="instruction-link" data-open="${item.id}" aria-label="Ver instrucciones de ${escapeHtml(item.title)}">${thumbnail}</button>
       ${edit}
