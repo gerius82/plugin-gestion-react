@@ -47,4 +47,5 @@ INSERT OR IGNORE INTO collections (slug, name, sort_order) VALUES
   ('early-robotic', 'Early Robotic', 10),
   ('civil-bots', 'Civil Bots', 20),
   ('dino-park', 'Dino Park', 30),
-  ('space-journey', 'Space Journey', 40);
+  ('space-journey', 'Space Journey', 40),
+  ('otras', 'Otras', 50);

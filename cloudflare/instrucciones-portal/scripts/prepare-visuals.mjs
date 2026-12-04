@@ -13,25 +13,25 @@ const sources = [
   {
     id: 1,
     path: ["EARLY ROBOTIC", "01- Early Robotic"],
-    coverPath: path.join(sourceRoot, "EARLY ROBOTIC", "01- Early Robotic", "portada.jpg"),
+    representativeLesson: "01",
     panelBounds: [0.20, 0.80],
   },
   {
     id: 2,
     path: ["CITY BOTS", "04- Civil Bots"],
-    coverUrl: "https://roboriseit.com/wp-content/uploads/2020/01/03_CB.png",
+    representativeLesson: "01",
     panelBounds: [0.23, 0.77],
   },
   {
     id: 3,
     path: ["DINO PARK", "02- Dino Park"],
-    coverUrl: "https://roboriseit.com/wp-content/uploads/2020/01/04_DP.png",
+    representativeLesson: "11",
     panelBounds: [0.20, 0.80],
   },
   {
     id: 4,
     path: ["SPACE JOURNEY", "03- Space Journey"],
-    coverUrl: "https://roboriseit.com/wp-content/uploads/2020/01/SJ_540_OS_NEW-2.png",
+    representativeLesson: "10",
     panelBounds: [0.23, 0.77],
   },
 ];
@@ -70,21 +70,6 @@ async function upload(kind, id, buffer, fileName) {
   form.set("id", String(id));
   form.set("file", new Blob([buffer], { type: "image/jpeg" }), fileName);
   await api("/api/admin/asset", { method: "POST", body: form });
-}
-
-async function squareCover(buffer) {
-  const image = await loadImage(buffer);
-  const size = 900;
-  const margin = 30;
-  const canvas = createCanvas(size, size);
-  const context = canvas.getContext("2d");
-  context.fillStyle = "#ffffff";
-  context.fillRect(0, 0, size, size);
-  const scale = Math.min((size - margin * 2) / image.width, (size - margin * 2) / image.height);
-  const width = image.width * scale;
-  const height = image.height * scale;
-  context.drawImage(image, (size - width) / 2, (size - height) / 2, width, height);
-  return canvas.encode("jpeg", 86);
 }
 
 function isImage(name) {
@@ -261,14 +246,6 @@ async function robotThumbnail(filePath, panelBounds) {
 const catalog = previewDirectory ? null : await api("/api/catalog");
 
 for (const source of sources) {
-  if (!previewDirectory) {
-    const rawCover = source.coverPath
-      ? await readFile(source.coverPath)
-      : Buffer.from(await (await fetch(source.coverUrl)).arrayBuffer());
-    await upload("collection-cover", source.id, await squareCover(rawCover), `collection-${source.id}.jpg`);
-    console.log(`Portada de paquete ${source.id} cargada.`);
-  }
-
   const directory = path.join(sourceRoot, ...source.path);
   const names = (await readdir(directory))
     .filter((name) => name.toLowerCase().endsWith(".pdf"))
@@ -279,6 +256,14 @@ for (const source of sources) {
     const lessonNumber = match?.[1] || name.slice(0, 2);
     const modelImage = await findModelImage(source, lessonNumber);
     const thumbnail = await robotThumbnail(modelImage, source.panelBounds);
+    if (lessonNumber === source.representativeLesson) {
+      if (previewDirectory) {
+        await writeFile(path.join(previewDirectory, `collection-${source.id}.jpg`), thumbnail);
+      } else {
+        await upload("collection-cover", source.id, thumbnail, `collection-${source.id}.jpg`);
+      }
+      console.log(`Portada representativa del paquete ${source.id} preparada.`);
+    }
     if (previewDirectory) {
       await writeFile(path.join(previewDirectory, `${source.id}-${lessonNumber}-${title}.jpg`), thumbnail);
     } else {

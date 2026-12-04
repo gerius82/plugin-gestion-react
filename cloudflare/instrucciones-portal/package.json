@@ -5,11 +5,13 @@
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
+    "pdf:images": "node scripts/build-image-pdf.mjs",
     "db:local": "wrangler d1 execute plugin-instrucciones-db --local --file=./schema.sql",
     "db:remote": "wrangler d1 execute plugin-instrucciones-db --remote --file=./schema.sql"
   },
   "devDependencies": {
     "@napi-rs/canvas": "^1.2.1",
+    "pdf-lib": "^1.17.1",
     "wrangler": "^4.171.0"
   }
 }
