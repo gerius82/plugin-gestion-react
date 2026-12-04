@@ -57,27 +57,21 @@ function escapeHtml(value) {
 }
 
 function renderCatalog() {
-  const collectionById = new Map(state.collections.map((item) => [item.id, item]));
   const query = state.query.toLocaleLowerCase("es");
   const visible = state.instructions.filter((item) => {
-    const collection = collectionById.get(item.collection_id);
     const filterMatch = item.collection_id === state.selectedCollection;
-    const searchMatch = !query || `${item.title} ${item.description} ${collection?.name || ""}`.toLocaleLowerCase("es").includes(query);
+    const searchMatch = !query || item.title.toLocaleLowerCase("es").includes(query);
     return filterMatch && searchMatch;
   });
   $("#empty").hidden = visible.length > 0;
   $("#catalog").innerHTML = visible.map((item) => {
-    const collection = collectionById.get(item.collection_id);
-    const edit = state.role === "admin" ? `<button class="edit-button" data-edit="${item.id}" title="Reemplazar PDF">✎</button>` : "";
+    const edit = state.role === "admin" ? `<button class="edit-button" data-edit="${item.id}" title="Editar instrucción" aria-label="Editar ${escapeHtml(item.title)}">✎</button>` : "";
     const thumbnail = item.has_thumbnail ? `<img class="instruction-cover" src="/api/instructions/${item.id}/thumbnail" alt="Portada de ${escapeHtml(item.title)}" loading="lazy" />` : "";
     return `<article class="card">
-      ${thumbnail}
+      <button class="instruction-link" data-open="${item.id}" aria-label="Ver instrucciones de ${escapeHtml(item.title)}">${thumbnail}</button>
+      ${edit}
       <div class="card-body">
-        <span class="tag">${escapeHtml(collection?.name)}</span>
         <h3>${escapeHtml(item.title)}</h3>
-        <p>${escapeHtml(item.description || "Instrucciones de construcción paso a paso.")}</p>
-        <small>Versión ${item.version}</small>
-        <div class="card-actions"><button data-open="${item.id}">Ver instrucciones</button>${edit}</div>
       </div>
     </article>`;
   }).join("");
