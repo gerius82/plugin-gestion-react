@@ -37,7 +37,7 @@
         <section id="admin-panel" class="admin-panel" hidden>
           <div>
             <p class="eyebrow">ADMINISTRACIÓN</p>
-            <h2>Cargar o reemplazar un PDF</h2>
+            <h2 id="admin-title">Cargar nueva instrucción</h2>
           </div>
           <form id="upload-form">
             <input type="hidden" name="instruction_id" id="instruction-id" />
@@ -45,10 +45,12 @@
             <label>Título<input name="title" id="upload-title" required /></label>
             <label class="wide">Descripción<input name="description" id="upload-description" /></label>
             <label>Orden<input name="sort_order" id="upload-order" type="number" value="0" /></label>
-            <label class="wide">Archivo PDF<input name="file" type="file" accept="application/pdf,.pdf" required /></label>
+            <label class="wide"><span id="pdf-label">Archivo PDF</span><input name="file" id="upload-pdf" type="file" accept="application/pdf,.pdf" required /></label>
+            <label class="wide">Portada <span class="field-help">PNG, JPG o WEBP</span><input id="upload-thumbnail" type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" /></label>
+            <img class="thumbnail-editor-preview wide" id="thumbnail-preview" alt="Vista previa de la portada" hidden />
             <div class="wide form-actions">
               <button type="submit">Guardar instrucción</button>
-              <button type="button" class="secondary" id="cancel-edit" hidden>Cancelar reemplazo</button>
+              <button type="button" class="secondary" id="cancel-edit" hidden>Cerrar edición</button>
             </div>
             <p class="wide form-status" id="upload-status"></p>
           </form>

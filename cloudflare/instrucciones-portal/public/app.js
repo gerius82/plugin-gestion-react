@@ -1,4 +1,5 @@
 const state = { role: null, collections: [], instructions: [], selectedCollection: null, query: "" };
+let thumbnailPreviewUrl = "";
 const $ = (selector) => document.querySelector(selector);
 
 async function api(path, options = {}) {
@@ -78,10 +79,22 @@ function renderCatalog() {
 }
 
 function resetUpload() {
+  if (thumbnailPreviewUrl) URL.revokeObjectURL(thumbnailPreviewUrl);
+  thumbnailPreviewUrl = "";
   $("#upload-form").reset();
   $("#instruction-id").value = "";
+  $("#admin-title").textContent = "Cargar nueva instrucción";
+  $("#pdf-label").textContent = "Archivo PDF";
+  $("#upload-pdf").required = true;
+  $("#thumbnail-preview").hidden = true;
+  $("#thumbnail-preview").removeAttribute("src");
   $("#cancel-edit").hidden = true;
   $("#upload-status").textContent = "";
+}
+
+function closeEditor() {
+  resetUpload();
+  $("#admin-panel").hidden = true;
 }
 
 $("#login-form").addEventListener("submit", async (event) => {
@@ -122,30 +135,65 @@ $("#catalog").addEventListener("click", (event) => {
   const edit = event.target.closest("[data-edit]");
   if (edit) {
     const item = state.instructions.find((row) => row.id === Number(edit.dataset.edit));
+    resetUpload();
     $("#admin-panel").hidden = false;
+    $("#admin-title").textContent = "Editar instrucción";
     $("#instruction-id").value = item.id;
     $("#upload-collection").value = item.collection_id;
     $("#upload-title").value = item.title;
     $("#upload-description").value = item.description;
     $("#upload-order").value = item.sort_order;
+    $("#pdf-label").textContent = "Reemplazar PDF (opcional)";
+    $("#upload-pdf").required = false;
+    if (item.has_thumbnail) {
+      $("#thumbnail-preview").src = `/api/instructions/${item.id}/thumbnail?v=${Date.now()}`;
+      $("#thumbnail-preview").hidden = false;
+    }
     $("#cancel-edit").hidden = false;
     $("#admin-panel").scrollIntoView({ behavior: "smooth" });
   }
 });
 $("#close-pdf").addEventListener("click", () => { $("#pdf-dialog").close(); $("#pdf-frame").src = "about:blank"; });
-$("#admin-toggle").addEventListener("click", () => { $("#admin-panel").hidden = !$("#admin-panel").hidden; });
-$("#cancel-edit").addEventListener("click", resetUpload);
+$("#admin-toggle").addEventListener("click", () => {
+  if ($("#admin-panel").hidden) {
+    resetUpload();
+    $("#admin-panel").hidden = false;
+    $("#admin-panel").scrollIntoView({ behavior: "smooth" });
+  } else {
+    closeEditor();
+  }
+});
+$("#cancel-edit").addEventListener("click", closeEditor);
+$("#upload-thumbnail").addEventListener("change", (event) => {
+  if (thumbnailPreviewUrl) URL.revokeObjectURL(thumbnailPreviewUrl);
+  const file = event.target.files?.[0];
+  if (!file) return;
+  thumbnailPreviewUrl = URL.createObjectURL(file);
+  $("#thumbnail-preview").src = thumbnailPreviewUrl;
+  $("#thumbnail-preview").hidden = false;
+});
 $("#upload-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const status = $("#upload-status");
-  status.textContent = "Subiendo el PDF…";
+  const form = new FormData(event.currentTarget);
+  const selectedCollection = Number(form.get("collection_id"));
+  const thumbnail = $("#upload-thumbnail").files?.[0];
+  status.textContent = "Guardando la instrucción…";
   try {
-    await api("/api/admin/upload", { method: "POST", body: new FormData(event.currentTarget) });
+    const result = await api("/api/admin/upload", { method: "POST", body: form });
+    if (thumbnail) {
+      status.textContent = "Guardando la portada…";
+      const asset = new FormData();
+      asset.set("kind", "instruction-thumbnail");
+      asset.set("id", String(result.id));
+      asset.set("file", thumbnail);
+      await api("/api/admin/asset", { method: "POST", body: asset });
+    }
     status.textContent = "Instrucción guardada correctamente.";
     await loadCatalog();
-    state.selectedCollection = Number($("#upload-collection").value);
+    state.selectedCollection = selectedCollection;
     renderScreen();
-    setTimeout(resetUpload, 1200);
+    setTimeout(closeEditor, 900);
   } catch (error) { status.textContent = error.message; }
 });
 

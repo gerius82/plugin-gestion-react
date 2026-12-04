@@ -187,24 +187,31 @@ async function handleUpload(request, env) {
   const description = String(form.get("description") || "").trim();
   const sortOrder = Number(form.get("sort_order") || 0);
   const instructionId = Number(form.get("instruction_id") || 0);
-  if (!(file instanceof File) || file.type !== "application/pdf" || !collectionId || !title) {
-    return json({ error: "Faltan el PDF, la colección o el título" }, 400);
+  const hasFile = file instanceof File && file.size > 0;
+  if (!collectionId || !title || (!instructionId && !hasFile) || (hasFile && file.type !== "application/pdf")) {
+    return json({ error: "Faltan la colección, el título o el PDF de una instrucción nueva" }, 400);
   }
   const collection = await env.DB.prepare("SELECT slug FROM collections WHERE id = ? AND active = 1").bind(collectionId).first();
   if (!collection) return json({ error: "Colección inválida" }, 400);
-
-  const fileName = safeFileName(file.name);
-  const key = `${collection.slug}/${Date.now()}-${slugify(fileName)}`;
-  await env.INSTRUCTIONS_BUCKET.put(key, file.stream(), {
-    httpMetadata: { contentType: "application/pdf", contentDisposition: "inline" },
-    customMetadata: { title },
-  });
 
   if (instructionId) {
     const current = await env.DB.prepare(
       "SELECT id, version, pdf_key, file_name, file_size FROM instructions WHERE id = ?",
     ).bind(instructionId).first();
     if (!current) return json({ error: "Instrucción inexistente" }, 404);
+    if (!hasFile) {
+      await env.DB.prepare(
+        `UPDATE instructions SET collection_id = ?, title = ?, description = ?, sort_order = ?,
+         updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+      ).bind(collectionId, title, description, sortOrder, instructionId).run();
+      return json({ ok: true, id: instructionId, replaced: false });
+    }
+    const fileName = safeFileName(file.name);
+    const key = `${collection.slug}/${Date.now()}-${slugify(fileName)}`;
+    await env.INSTRUCTIONS_BUCKET.put(key, file.stream(), {
+      httpMetadata: { contentType: "application/pdf", contentDisposition: "inline" },
+      customMetadata: { title },
+    });
     await env.DB.batch([
       env.DB.prepare(
         `INSERT INTO instruction_versions (instruction_id, version, pdf_key, file_name, file_size)
@@ -219,6 +226,12 @@ async function handleUpload(request, env) {
     return json({ ok: true, id: instructionId, replaced: true });
   }
 
+  const fileName = safeFileName(file.name);
+  const key = `${collection.slug}/${Date.now()}-${slugify(fileName)}`;
+  await env.INSTRUCTIONS_BUCKET.put(key, file.stream(), {
+    httpMetadata: { contentType: "application/pdf", contentDisposition: "inline" },
+    customMetadata: { title },
+  });
   let slug = slugify(title);
   const duplicate = await env.DB.prepare(
     "SELECT id FROM instructions WHERE collection_id = ? AND slug = ?",

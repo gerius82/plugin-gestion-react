@@ -48,6 +48,8 @@ button.ghost:hover { color: #14243a; background: #e8ecea; }
 .admin-panel .wide { grid-column: 1 / -1; }
 .form-actions { display: flex; gap: 10px; }
 .form-status { min-height: 20px; margin: 0; font-weight: 700; }
+.field-help { color: #64748b; font-size: 13px; font-weight: 500; }
+.thumbnail-editor-preview { width: min(320px, 100%); aspect-ratio: 1; object-fit: contain; padding: 10px; border: 1px solid #d9e0e7; border-radius: 16px; background: white; }
 .catalog { display: grid; grid-template-columns: repeat(auto-fill, minmax(255px, 1fr)); gap: 16px; margin-top: 24px; }
 .card { position: relative; display: flex; flex-direction: column; min-height: 0; padding: 0; overflow: hidden; border: 1px solid #e0e6e3; border-radius: 20px; background: white; box-shadow: 0 8px 25px #1835270b; }
 .instruction-link { display: block; width: 100%; min-height: 0; padding: 0; overflow: hidden; border-radius: 0; background: white; }
