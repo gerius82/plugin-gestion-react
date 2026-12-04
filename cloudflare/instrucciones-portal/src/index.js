@@ -94,15 +94,59 @@ async function handleCatalog(request, env) {
   const auth = await requireRole(request, env);
   if (auth.error) return auth.error;
   const collections = await env.DB.prepare(
-    `SELECT id, slug, name, description, sort_order
+    `SELECT id, slug, name, description, sort_order,
+            CASE WHEN cover_key <> '' THEN 1 ELSE 0 END AS has_cover
      FROM collections WHERE active = 1 ORDER BY sort_order, name`,
   ).all();
   const instructions = await env.DB.prepare(
     `SELECT id, collection_id, slug, title, description, file_name, file_size,
-            sort_order, version, updated_at
+            sort_order, version, updated_at,
+            CASE WHEN thumbnail_key <> '' THEN 1 ELSE 0 END AS has_thumbnail
      FROM instructions WHERE published = 1 ORDER BY sort_order, title`,
   ).all();
   return json({ role: auth.session.role, collections: collections.results, instructions: instructions.results });
+}
+
+async function handleImage(request, env, table, column, id) {
+  const auth = await requireRole(request, env);
+  if (auth.error) return auth.error;
+  const row = await env.DB.prepare(`SELECT ${column} AS object_key FROM ${table} WHERE id = ?`).bind(id).first();
+  if (!row?.object_key) return json({ error: "Imagen no encontrada" }, 404);
+  const object = await env.INSTRUCTIONS_BUCKET.get(row.object_key);
+  if (!object) return json({ error: "Imagen no encontrada" }, 404);
+  const headers = new Headers();
+  object.writeHttpMetadata(headers);
+  headers.set("cache-control", "private, max-age=3600");
+  headers.set("etag", object.httpEtag);
+  return new Response(object.body, { headers });
+}
+
+async function handleAssetUpload(request, env) {
+  const auth = await requireRole(request, env, "admin");
+  if (auth.error) return auth.error;
+  const form = await request.formData();
+  const file = form.get("file");
+  const kind = String(form.get("kind") || "");
+  const id = Number(form.get("id"));
+  const target = kind === "collection-cover"
+    ? { table: "collections", column: "cover_key", prefix: "covers" }
+    : kind === "instruction-thumbnail"
+      ? { table: "instructions", column: "thumbnail_key", prefix: "thumbnails" }
+      : null;
+  if (!target || !id || !(file instanceof File) || !["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+    return json({ error: "Imagen o destino inválido" }, 400);
+  }
+  if (file.size > 8 * 1024 * 1024) return json({ error: "La imagen supera los 8 MB" }, 400);
+  const current = await env.DB.prepare(`SELECT ${target.column} AS object_key FROM ${target.table} WHERE id = ?`).bind(id).first();
+  if (!current) return json({ error: "Registro inexistente" }, 404);
+  const extension = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+  const key = `${target.prefix}/${id}-${Date.now()}.${extension}`;
+  await env.INSTRUCTIONS_BUCKET.put(key, file.stream(), {
+    httpMetadata: { contentType: file.type, contentDisposition: "inline" },
+  });
+  await env.DB.prepare(`UPDATE ${target.table} SET ${target.column} = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`).bind(key, id).run();
+  if (current.object_key && current.object_key !== key) await env.INSTRUCTIONS_BUCKET.delete(current.object_key);
+  return json({ ok: true });
 }
 
 async function handlePdf(request, env, id) {
@@ -201,7 +245,12 @@ async function handleApi(request, env) {
   if (url.pathname === "/api/catalog" && request.method === "GET") return handleCatalog(request, env);
   const pdfMatch = url.pathname.match(/^\/api\/instructions\/(\d+)\/pdf$/);
   if (pdfMatch && request.method === "GET") return handlePdf(request, env, Number(pdfMatch[1]));
+  const coverMatch = url.pathname.match(/^\/api\/collections\/(\d+)\/cover$/);
+  if (coverMatch && request.method === "GET") return handleImage(request, env, "collections", "cover_key", Number(coverMatch[1]));
+  const thumbnailMatch = url.pathname.match(/^\/api\/instructions\/(\d+)\/thumbnail$/);
+  if (thumbnailMatch && request.method === "GET") return handleImage(request, env, "instructions", "thumbnail_key", Number(thumbnailMatch[1]));
   if (url.pathname === "/api/admin/upload" && request.method === "POST") return handleUpload(request, env);
+  if (url.pathname === "/api/admin/asset" && request.method === "POST") return handleAssetUpload(request, env);
   return json({ error: "Ruta no encontrada" }, 404);
 }
 

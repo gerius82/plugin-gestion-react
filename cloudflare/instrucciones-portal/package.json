@@ -9,6 +9,8 @@
     "db:remote": "wrangler d1 execute plugin-instrucciones-db --remote --file=./schema.sql"
   },
   "devDependencies": {
+    "@napi-rs/canvas": "^1.2.1",
+    "pdfjs-dist": "^6.5.438",
     "wrangler": "^4.171.0"
   }
 }

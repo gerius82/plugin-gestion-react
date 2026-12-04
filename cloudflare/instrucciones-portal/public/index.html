@@ -34,11 +34,6 @@
           </div>
         </header>
 
-        <div class="toolbar">
-          <input id="search" type="search" placeholder="Buscar una construcción…" />
-          <div id="collection-filters" class="filters"></div>
-        </div>
-
         <section id="admin-panel" class="admin-panel" hidden>
           <div>
             <p class="eyebrow">ADMINISTRACIÓN</p>
@@ -59,8 +54,25 @@
           </form>
         </section>
 
-        <section id="catalog" class="catalog"></section>
-        <p id="empty" class="empty" hidden>No encontramos instrucciones con ese criterio.</p>
+        <section id="home-view">
+          <p class="section-intro">Elegí un paquete para ver sus instrucciones.</p>
+          <div id="collection-grid" class="collection-grid"></div>
+        </section>
+
+        <section id="instruction-view" hidden>
+          <div class="instruction-heading">
+            <button class="secondary" id="back-to-collections">Volver a los paquetes</button>
+            <div>
+              <p class="eyebrow">PAQUETE</p>
+              <h2 id="selected-collection-title"></h2>
+            </div>
+          </div>
+          <div class="toolbar">
+            <input id="search" type="search" placeholder="Buscar una construcción…" />
+          </div>
+          <section id="catalog" class="catalog"></section>
+          <p id="empty" class="empty" hidden>No encontramos instrucciones con ese criterio.</p>
+        </section>
       </section>
     </main>
 

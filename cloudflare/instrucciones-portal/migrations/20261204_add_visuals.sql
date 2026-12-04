@@ -1,0 +1,2 @@
+ALTER TABLE collections ADD COLUMN cover_key TEXT NOT NULL DEFAULT '';
+ALTER TABLE instructions ADD COLUMN thumbnail_key TEXT NOT NULL DEFAULT '';
