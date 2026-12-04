@@ -1,0 +1,134 @@
+const state = { role: null, collections: [], instructions: [], filter: "all", query: "" };
+const $ = (selector) => document.querySelector(selector);
+
+async function api(path, options = {}) {
+  const response = await fetch(path, options);
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "No se pudo completar la operación");
+  return data;
+}
+
+function showLogin() {
+  $("#login-view").hidden = false;
+  $("#library-view").hidden = true;
+}
+
+async function loadCatalog() {
+  const data = await api("/api/catalog");
+  state.role = data.role;
+  state.collections = data.collections;
+  state.instructions = data.instructions;
+  $("#login-view").hidden = true;
+  $("#library-view").hidden = false;
+  $("#admin-toggle").hidden = state.role !== "admin";
+  renderFilters();
+  renderUploadCollections();
+  renderCatalog();
+}
+
+function renderFilters() {
+  const options = [{ slug: "all", name: "Todas" }, ...state.collections];
+  $("#collection-filters").innerHTML = options.map((item) =>
+    `<button data-filter="${item.slug}" class="${state.filter === item.slug ? "active" : ""}">${item.name}</button>`
+  ).join("");
+}
+
+function renderUploadCollections() {
+  $("#upload-collection").innerHTML = state.collections.map((item) =>
+    `<option value="${item.id}">${item.name}</option>`
+  ).join("");
+}
+
+function escapeHtml(value) {
+  const node = document.createElement("span");
+  node.textContent = value || "";
+  return node.innerHTML;
+}
+
+function renderCatalog() {
+  const collectionById = new Map(state.collections.map((item) => [item.id, item]));
+  const query = state.query.toLocaleLowerCase("es");
+  const visible = state.instructions.filter((item) => {
+    const collection = collectionById.get(item.collection_id);
+    const filterMatch = state.filter === "all" || collection?.slug === state.filter;
+    const searchMatch = !query || `${item.title} ${item.description} ${collection?.name || ""}`.toLocaleLowerCase("es").includes(query);
+    return filterMatch && searchMatch;
+  });
+  $("#empty").hidden = visible.length > 0;
+  $("#catalog").innerHTML = visible.map((item) => {
+    const collection = collectionById.get(item.collection_id);
+    const edit = state.role === "admin" ? `<button class="edit-button" data-edit="${item.id}" title="Reemplazar PDF">✎</button>` : "";
+    return `<article class="card">
+      <span class="tag">${escapeHtml(collection?.name)}</span>
+      <h3>${escapeHtml(item.title)}</h3>
+      <p>${escapeHtml(item.description || "Instrucciones de construcción paso a paso.")}</p>
+      <small>Versión ${item.version}</small>
+      <div class="card-actions"><button data-open="${item.id}">Ver instrucciones</button>${edit}</div>
+    </article>`;
+  }).join("");
+}
+
+function resetUpload() {
+  $("#upload-form").reset();
+  $("#instruction-id").value = "";
+  $("#cancel-edit").hidden = true;
+  $("#upload-status").textContent = "";
+}
+
+$("#login-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  $("#login-error").textContent = "";
+  try {
+    await api("/api/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ password: $("#password").value }) });
+    $("#password").value = "";
+    await loadCatalog();
+  } catch (error) { $("#login-error").textContent = error.message; }
+});
+
+$("#logout").addEventListener("click", async () => { await api("/api/logout", { method: "POST" }); showLogin(); });
+$("#search").addEventListener("input", (event) => { state.query = event.target.value; renderCatalog(); });
+$("#collection-filters").addEventListener("click", (event) => {
+  const button = event.target.closest("[data-filter]");
+  if (!button) return;
+  state.filter = button.dataset.filter;
+  renderFilters();
+  renderCatalog();
+});
+$("#catalog").addEventListener("click", (event) => {
+  const open = event.target.closest("[data-open]");
+  if (open) {
+    const item = state.instructions.find((row) => row.id === Number(open.dataset.open));
+    $("#pdf-title").textContent = item?.title || "Instrucciones";
+    $("#pdf-frame").src = `/api/instructions/${open.dataset.open}/pdf`;
+    $("#pdf-dialog").showModal();
+    return;
+  }
+  const edit = event.target.closest("[data-edit]");
+  if (edit) {
+    const item = state.instructions.find((row) => row.id === Number(edit.dataset.edit));
+    $("#admin-panel").hidden = false;
+    $("#instruction-id").value = item.id;
+    $("#upload-collection").value = item.collection_id;
+    $("#upload-title").value = item.title;
+    $("#upload-description").value = item.description;
+    $("#upload-order").value = item.sort_order;
+    $("#cancel-edit").hidden = false;
+    $("#admin-panel").scrollIntoView({ behavior: "smooth" });
+  }
+});
+$("#close-pdf").addEventListener("click", () => { $("#pdf-dialog").close(); $("#pdf-frame").src = "about:blank"; });
+$("#admin-toggle").addEventListener("click", () => { $("#admin-panel").hidden = !$("#admin-panel").hidden; });
+$("#cancel-edit").addEventListener("click", resetUpload);
+$("#upload-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const status = $("#upload-status");
+  status.textContent = "Subiendo el PDF…";
+  try {
+    await api("/api/admin/upload", { method: "POST", body: new FormData(event.currentTarget) });
+    status.textContent = "Instrucción guardada correctamente.";
+    await loadCatalog();
+    setTimeout(resetUpload, 1200);
+  } catch (error) { status.textContent = error.message; }
+});
+
+api("/api/me").then(loadCatalog).catch(showLogin);

@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { FaFileInvoiceDollar, FaUserCheck, FaAddressBook, FaAmbulance } from "react-icons/fa";
+import { FaFileInvoiceDollar, FaUserCheck, FaAddressBook, FaAmbulance, FaBookOpen } from "react-icons/fa";
 
 export default function MenuPadres() {
   return (
@@ -37,6 +37,16 @@ export default function MenuPadres() {
           <FaAmbulance className="text-cyan-600 text-3xl" />
           <span className="font-semibold text-lg">Urgencias</span>
         </Link>
+
+        <a
+          href="https://plugin-instrucciones.plugin-robotica.workers.dev"
+          target="_blank"
+          rel="noreferrer"
+          className="bg-white rounded-xl border-l-8 border-green-500 p-5 shadow-md hover:shadow-xl hover:scale-105 transition-all duration-300 flex items-center gap-4"
+        >
+          <FaBookOpen className="text-green-600 text-3xl" />
+          <span className="font-semibold text-lg">Instrucciones de construcción</span>
+        </a>
 
     </div>
   );

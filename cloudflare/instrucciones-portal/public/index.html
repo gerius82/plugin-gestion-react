@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#07883f" />
+    <title>Biblioteca de instrucciones | Plugin</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main id="app">
+      <section class="login-card" id="login-view">
+        <div class="brand-mark">🤖</div>
+        <p class="eyebrow">PLUGIN ROBÓTICA</p>
+        <h1>Biblioteca de instrucciones</h1>
+        <p class="muted">Ingresá con la clave de profesores para consultar el material.</p>
+        <form id="login-form">
+          <label for="password">Clave de acceso</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" required />
+          <button type="submit">Ingresar</button>
+          <p class="form-error" id="login-error" role="alert"></p>
+        </form>
+      </section>
+
+      <section id="library-view" hidden>
+        <header class="topbar">
+          <div>
+            <p class="eyebrow">PLUGIN ROBÓTICA</p>
+            <h1>Instrucciones de construcción</h1>
+          </div>
+          <div class="top-actions">
+            <button class="secondary" id="admin-toggle" hidden>Administrar</button>
+            <button class="ghost" id="logout">Salir</button>
+          </div>
+        </header>
+
+        <div class="toolbar">
+          <input id="search" type="search" placeholder="Buscar una construcción…" />
+          <div id="collection-filters" class="filters"></div>
+        </div>
+
+        <section id="admin-panel" class="admin-panel" hidden>
+          <div>
+            <p class="eyebrow">ADMINISTRACIÓN</p>
+            <h2>Cargar o reemplazar un PDF</h2>
+          </div>
+          <form id="upload-form">
+            <input type="hidden" name="instruction_id" id="instruction-id" />
+            <label>Colección<select name="collection_id" id="upload-collection" required></select></label>
+            <label>Título<input name="title" id="upload-title" required /></label>
+            <label class="wide">Descripción<input name="description" id="upload-description" /></label>
+            <label>Orden<input name="sort_order" id="upload-order" type="number" value="0" /></label>
+            <label class="wide">Archivo PDF<input name="file" type="file" accept="application/pdf,.pdf" required /></label>
+            <div class="wide form-actions">
+              <button type="submit">Guardar instrucción</button>
+              <button type="button" class="secondary" id="cancel-edit" hidden>Cancelar reemplazo</button>
+            </div>
+            <p class="wide form-status" id="upload-status"></p>
+          </form>
+        </section>
+
+        <section id="catalog" class="catalog"></section>
+        <p id="empty" class="empty" hidden>No encontramos instrucciones con ese criterio.</p>
+      </section>
+    </main>
+
+    <dialog id="pdf-dialog">
+      <div class="dialog-header">
+        <strong id="pdf-title"></strong>
+        <button class="ghost" id="close-pdf" aria-label="Cerrar">Cerrar</button>
+      </div>
+      <iframe id="pdf-frame" title="Visor de instrucciones"></iframe>
+    </dialog>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

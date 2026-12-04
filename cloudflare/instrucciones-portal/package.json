@@ -1,0 +1,14 @@
+{
+  "name": "plugin-instrucciones-portal",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:local": "wrangler d1 execute plugin-instrucciones-db --local --file=./schema.sql",
+    "db:remote": "wrangler d1 execute plugin-instrucciones-db --remote --file=./schema.sql"
+  },
+  "devDependencies": {
+    "wrangler": "^4.171.0"
+  }
+}

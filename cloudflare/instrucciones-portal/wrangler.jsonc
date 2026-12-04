@@ -1,0 +1,24 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "plugin-instrucciones",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-04",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "r2_buckets": [
+    {
+      "binding": "INSTRUCTIONS_BUCKET",
+      "bucket_name": "plugin-instrucciones"
+    }
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "plugin-instrucciones-db",
+      "database_id": "961ee059-dd83-4ae8-a7e9-457a6b0c0a97"
+    }
+  ]
+}
