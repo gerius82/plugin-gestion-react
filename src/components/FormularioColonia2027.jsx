@@ -16,11 +16,36 @@ const initialForm = {
   email: "",
   sede_preferida: "",
   turno_preferido: "",
-  periodo: "",
+  periodo_enero: "no",
+  periodo_febrero: "no",
   observaciones: "",
   acepta_contacto: false,
   website: "",
 };
+
+const periodCombinations = {
+  "completo|no": "enero",
+  "primera|no": "enero_primera_quincena",
+  "segunda|no": "enero_segunda_quincena",
+  "no|completo": "febrero",
+  "no|primera": "febrero_primera_quincena",
+  "no|segunda": "febrero_segunda_quincena",
+  "completo|completo": "ambos",
+  "primera|completo": "enero_primera_quincena_y_febrero",
+  "segunda|completo": "enero_segunda_quincena_y_febrero",
+  "completo|primera": "enero_y_febrero_primera_quincena",
+  "completo|segunda": "enero_y_febrero_segunda_quincena",
+  "primera|primera": "enero_primera_y_febrero_primera",
+  "primera|segunda": "enero_primera_y_febrero_segunda",
+  "segunda|primera": "enero_segunda_y_febrero_primera",
+  "segunda|segunda": "enero_segunda_y_febrero_segunda",
+};
+
+const selectedPrice = (enero, febrero) => [enero, febrero].reduce((total, value) => {
+  if (value === "completo") return total + 250000;
+  if (value === "primera" || value === "segunda") return total + 150000;
+  return total;
+}, 0);
 
 function Choice({ name, value, checked, onChange, title, detail, icon: Icon }) {
   return (
@@ -78,9 +103,11 @@ export default function FormularioColonia2027() {
 
   useEffect(() => { if (!sent) localStorage.setItem(DRAFT_KEY, JSON.stringify(form)); }, [form, sent]);
 
+  const periodo = periodCombinations[`${form.periodo_enero}|${form.periodo_febrero}`] || "";
+  const precioElegido = selectedPrice(form.periodo_enero, form.periodo_febrero);
   const completed = useMemo(() => [
-    "nombre", "apellido", "fecha_nacimiento", "adulto_responsable", "telefono", "sede_preferida", "turno_preferido", "periodo",
-  ].every((field) => String(form[field] || "").trim()) && form.acepta_contacto, [form]);
+    "nombre", "apellido", "fecha_nacimiento", "adulto_responsable", "telefono", "sede_preferida", "turno_preferido",
+  ].every((field) => String(form[field] || "").trim()) && Boolean(periodo) && form.acepta_contacto, [form, periodo]);
 
   const change = (event) => {
     const { name, value, type, checked } = event.target;
@@ -95,7 +122,7 @@ export default function FormularioColonia2027() {
       const response = await fetch(`${config.supabaseUrl}/functions/v1/inscripcion-colonia-2027`, {
         method: "POST",
         headers: { "Content-Type": "application/json", apikey: config.supabaseKey },
-        body: JSON.stringify({ ...form, submission_id: submissionId, started_at: startedAt }),
+        body: JSON.stringify({ ...form, periodo, submission_id: submissionId, started_at: startedAt }),
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok || !result.ok) throw new Error(result.error || "No pudimos guardar la inscripción.");
@@ -174,15 +201,23 @@ export default function FormularioColonia2027() {
 
         <section className="rounded-2xl border bg-white p-5 shadow-sm sm:p-6">
           <h2 className="text-xl font-bold">¿En qué período participaría?</h2>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <Choice name="periodo" value="enero" checked={form.periodo === "enero"} onChange={change} title="Enero completo" detail="$250.000" />
-            <Choice name="periodo" value="enero_primera_quincena" checked={form.periodo === "enero_primera_quincena"} onChange={change} title="Primera quincena de enero" detail="$150.000" />
-            <Choice name="periodo" value="enero_segunda_quincena" checked={form.periodo === "enero_segunda_quincena"} onChange={change} title="Segunda quincena de enero" detail="$150.000" />
-            <Choice name="periodo" value="febrero" checked={form.periodo === "febrero"} onChange={change} title="Febrero completo" detail="$250.000" />
-            <Choice name="periodo" value="febrero_primera_quincena" checked={form.periodo === "febrero_primera_quincena"} onChange={change} title="Primera quincena de febrero" detail="$150.000" />
-            <Choice name="periodo" value="febrero_segunda_quincena" checked={form.periodo === "febrero_segunda_quincena"} onChange={change} title="Segunda quincena de febrero" detail="$150.000" />
-            <Choice name="periodo" value="ambos" checked={form.periodo === "ambos"} onChange={change} title="Enero y febrero completos" detail="$250.000 por mes" />
+          <p className="mt-1 text-sm text-gray-500">Elegí una opción para cada mes. Podés combinar una quincena con el mes siguiente completo.</p>
+          <h3 className="mt-5 font-bold text-cyan-900">Enero 2027</h3>
+          <div className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <Choice name="periodo_enero" value="no" checked={form.periodo_enero === "no"} onChange={change} title="No participa" detail="Enero" />
+            <Choice name="periodo_enero" value="primera" checked={form.periodo_enero === "primera"} onChange={change} title="Primera quincena" detail="$150.000" />
+            <Choice name="periodo_enero" value="segunda" checked={form.periodo_enero === "segunda"} onChange={change} title="Segunda quincena" detail="$150.000" />
+            <Choice name="periodo_enero" value="completo" checked={form.periodo_enero === "completo"} onChange={change} title="Mes completo" detail="$250.000" />
           </div>
+          <h3 className="mt-5 font-bold text-cyan-900">Febrero 2027</h3>
+          <div className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <Choice name="periodo_febrero" value="no" checked={form.periodo_febrero === "no"} onChange={change} title="No participa" detail="Febrero" />
+            <Choice name="periodo_febrero" value="primera" checked={form.periodo_febrero === "primera"} onChange={change} title="Primera quincena" detail="$150.000" />
+            <Choice name="periodo_febrero" value="segunda" checked={form.periodo_febrero === "segunda"} onChange={change} title="Segunda quincena" detail="$150.000" />
+            <Choice name="periodo_febrero" value="completo" checked={form.periodo_febrero === "completo"} onChange={change} title="Mes completo" detail="$250.000" />
+          </div>
+          {precioElegido > 0 && <div className="mt-4 rounded-xl bg-emerald-50 p-4 text-center text-emerald-950"><span className="text-sm font-bold uppercase tracking-wide">Total del período elegido</span><strong className="mt-1 block text-2xl">{precioElegido.toLocaleString("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 })}</strong></div>}
+          {!periodo && <p className="mt-3 text-sm font-semibold text-red-600">Seleccioná al menos una quincena o un mes completo.</p>}
         </section>
 
         <section className="rounded-2xl border bg-white p-5 shadow-sm sm:p-6">
