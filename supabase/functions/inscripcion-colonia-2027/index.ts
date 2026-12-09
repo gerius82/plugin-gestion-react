@@ -27,7 +27,15 @@ const serviceHeaders = (extra: Record<string, string> = {}) => ({
 const allowed = {
   sede_preferida: ["centro", "fisherton"],
   turno_preferido: ["manana", "tarde"],
-  periodo: ["enero", "febrero", "ambos"],
+  periodo: [
+    "enero",
+    "enero_primera_quincena",
+    "enero_segunda_quincena",
+    "febrero",
+    "febrero_primera_quincena",
+    "febrero_segunda_quincena",
+    "ambos",
+  ],
   estado: ["pendiente", "contactado", "confirmado", "baja"],
 } as const;
 

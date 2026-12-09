@@ -142,9 +142,15 @@ export default function FormularioColonia2027() {
         <div className="rounded-2xl border bg-white p-4 shadow-sm"><FaRobot className="text-orange-600" /><strong className="mt-2 block">De 5 a 10 años</strong><span className="text-sm text-gray-500">Actividades bajo techo.</span></div>
       </section>
 
-      <section className="mt-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-center shadow-sm">
-        <span className="text-sm font-bold uppercase tracking-wide text-emerald-800">Precio</span>
-        <strong className="mt-1 block text-3xl font-black text-emerald-950">$250.000</strong>
+      <section className="mt-3 grid gap-3 sm:grid-cols-2">
+        <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-center shadow-sm">
+          <span className="text-sm font-bold uppercase tracking-wide text-emerald-800">Mes completo</span>
+          <strong className="mt-1 block text-3xl font-black text-emerald-950">$250.000</strong>
+        </div>
+        <div className="rounded-2xl border border-violet-200 bg-violet-50 p-5 text-center shadow-sm">
+          <span className="text-sm font-bold uppercase tracking-wide text-violet-800">Una quincena</span>
+          <strong className="mt-1 block text-3xl font-black text-violet-950">$150.000</strong>
+        </div>
       </section>
 
       <form onSubmit={submit} className="mt-5 space-y-5" noValidate>
@@ -168,10 +174,14 @@ export default function FormularioColonia2027() {
 
         <section className="rounded-2xl border bg-white p-5 shadow-sm sm:p-6">
           <h2 className="text-xl font-bold">¿En qué período participaría?</h2>
-          <div className="mt-4 grid gap-3 sm:grid-cols-3">
-            <Choice name="periodo" value="enero" checked={form.periodo === "enero"} onChange={change} title="Enero 2027" detail="Un mes" />
-            <Choice name="periodo" value="febrero" checked={form.periodo === "febrero"} onChange={change} title="Febrero 2027" detail="Un mes" />
-            <Choice name="periodo" value="ambos" checked={form.periodo === "ambos"} onChange={change} title="Enero y febrero" detail="Ambos meses" />
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <Choice name="periodo" value="enero" checked={form.periodo === "enero"} onChange={change} title="Enero completo" detail="$250.000" />
+            <Choice name="periodo" value="enero_primera_quincena" checked={form.periodo === "enero_primera_quincena"} onChange={change} title="Primera quincena de enero" detail="$150.000" />
+            <Choice name="periodo" value="enero_segunda_quincena" checked={form.periodo === "enero_segunda_quincena"} onChange={change} title="Segunda quincena de enero" detail="$150.000" />
+            <Choice name="periodo" value="febrero" checked={form.periodo === "febrero"} onChange={change} title="Febrero completo" detail="$250.000" />
+            <Choice name="periodo" value="febrero_primera_quincena" checked={form.periodo === "febrero_primera_quincena"} onChange={change} title="Primera quincena de febrero" detail="$150.000" />
+            <Choice name="periodo" value="febrero_segunda_quincena" checked={form.periodo === "febrero_segunda_quincena"} onChange={change} title="Segunda quincena de febrero" detail="$150.000" />
+            <Choice name="periodo" value="ambos" checked={form.periodo === "ambos"} onChange={change} title="Enero y febrero completos" detail="$250.000 por mes" />
           </div>
         </section>
 

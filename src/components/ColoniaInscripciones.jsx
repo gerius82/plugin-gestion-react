@@ -6,7 +6,15 @@ import { getSupabaseAuthClient } from "../lib/supabaseAuth";
 const labels = {
   sede_preferida: { centro: "Rosario Centro", fisherton: "Fisherton" },
   turno_preferido: { manana: "Mañana · 8:30 a 12:00", tarde: "Tarde · 13:30 a 17:00" },
-  periodo: { enero: "Enero", febrero: "Febrero", ambos: "Enero y febrero" },
+  periodo: {
+    enero: "Enero completo",
+    enero_primera_quincena: "Primera quincena de enero",
+    enero_segunda_quincena: "Segunda quincena de enero",
+    febrero: "Febrero completo",
+    febrero_primera_quincena: "Primera quincena de febrero",
+    febrero_segunda_quincena: "Segunda quincena de febrero",
+    ambos: "Enero y febrero completos",
+  },
   estado: { pendiente: "Pendiente", contactado: "Contactado", confirmado: "Confirmado", baja: "Baja" },
 };
 
