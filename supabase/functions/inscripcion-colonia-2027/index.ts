@@ -166,6 +166,12 @@ const publicSubmit = async (request: Request) => {
     });
   } catch (error) {
     if ((error as Error & { status?: number }).status === 409) return jsonResponse(200, { ok: true, duplicate: true });
+    if (error instanceof Error && error.message.includes("CAPACITY_FULL")) {
+      return jsonResponse(409, {
+        ok: false,
+        error: "Ese turno ya alcanzó el cupo máximo de 10 alumnos para el período elegido. Seleccioná otra sede, turno o período.",
+      });
+    }
     throw error;
   }
   return jsonResponse(201, { ok: true });
