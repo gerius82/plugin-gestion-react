@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { FaCheck, FaClock, FaFlask, FaGamepad, FaLaptopCode, FaMapMarkerAlt, FaPalette, FaRobot } from "react-icons/fa";
+import { FaCheck, FaClock, FaMapMarkerAlt, FaRobot } from "react-icons/fa";
 import coloniaImage from "../assets/colonia-tecnologica-verano-2027.png";
 import { useGestionAuth } from "./GestionAuth";
 
@@ -21,14 +21,6 @@ const initialForm = {
   acepta_contacto: false,
   website: "",
 };
-
-const activities = [
-  [FaRobot, "Robótica con LEGO"],
-  [FaFlask, "Experimentos científicos"],
-  [FaPalette, "Manualidades y arte"],
-  [FaLaptopCode, "Programación y videojuegos"],
-  [FaGamepad, "Juegos y desafíos grupales"],
-];
 
 function Choice({ name, value, checked, onChange, title, detail, icon: Icon }) {
   return (
@@ -150,6 +142,11 @@ export default function FormularioColonia2027() {
         <div className="rounded-2xl border bg-white p-4 shadow-sm"><FaRobot className="text-orange-600" /><strong className="mt-2 block">De 5 a 10 años</strong><span className="text-sm text-gray-500">Actividades bajo techo.</span></div>
       </section>
 
+      <section className="mt-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-center shadow-sm">
+        <span className="text-sm font-bold uppercase tracking-wide text-emerald-800">Precio</span>
+        <strong className="mt-1 block text-3xl font-black text-emerald-950">$250.000</strong>
+      </section>
+
       <form onSubmit={submit} className="mt-5 space-y-5" noValidate>
         <section className="rounded-2xl border bg-white p-5 shadow-sm sm:p-6">
           <h2 className="text-xl font-bold">Datos del alumno</h2>
@@ -195,8 +192,7 @@ export default function FormularioColonia2027() {
         </section>
 
         <section className="rounded-2xl border bg-white p-5 shadow-sm sm:p-6">
-          <h2 className="text-xl font-bold">Actividades incluidas</h2>
-          <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{activities.map(([Icon, label]) => <div key={label} className="flex items-center gap-3 rounded-xl bg-cyan-50 p-3 text-sm font-semibold text-cyan-950"><Icon className="shrink-0 text-cyan-700" />{label}</div>)}</div>
+          <h2 className="text-xl font-bold">Información adicional</h2>
           <Field label="Observaciones importantes"><textarea name="observaciones" value={form.observaciones} onChange={change} rows="4" maxLength="1500" placeholder="Alergias, necesidades particulares o información que debamos conocer…" className={inputClass} /></Field>
         </section>
 
