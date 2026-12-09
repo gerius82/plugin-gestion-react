@@ -672,6 +672,13 @@ const currentMonthName = () => {
   return `${value.slice(0, 1).toUpperCase()}${value.slice(1)}`;
 };
 
+const currentArgentinaDate = () => new Intl.DateTimeFormat("en-CA", {
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  timeZone: "America/Argentina/Buenos_Aires",
+}).format(new Date());
+
 const paymentProposal = async (phone: string, detectedAmount: number) => {
   const contacts = await fetchContacts([phone]);
   const studentIds = [...new Set(
@@ -680,11 +687,29 @@ const paymentProposal = async (phone: string, detectedAmount: number) => {
   if (!studentIds.length) return { students: [], candidates: [], alreadyRegistered: [], month: currentMonthName() };
   const idFilter = encodeURIComponent(`(${studentIds.join(",")})`);
   const year = new Date().getFullYear();
-  const [enrollments, payments, initialPromos] = await Promise.all([
+  const [allEnrollments, payments, initialPromos] = await Promise.all([
     rest(`matriculas?select=id,alumno_id,curso_id,ciclo_codigo,curso_nombre,creado_en&alumno_id=in.${idFilter}&estado=eq.activa&limit=200`),
     rest(`pagos?select=id,alumno_id,mes,pago_mes,pago_inscripcion,monto_total,creado_en&alumno_id=in.${idFilter}&creado_en=gte.${year}-01-01T00:00:00Z&creado_en=lt.${year + 1}-01-01T00:00:00Z&limit=1000`),
     rest(`promos_grupo?select=grupo_id,alumno_id,descuento_pct&alumno_id=in.${idFilter}&limit=200`),
   ]);
+  const cycleCodes = [...new Set(
+    (allEnrollments || []).map((item: Record<string, any>) => String(item.ciclo_codigo || "").trim()).filter(Boolean),
+  )];
+  const cycles = cycleCodes.length
+    ? await rest(
+      `ciclos?select=codigo,fecha_inicio,fecha_inicio_ciclo,fecha_fin&codigo=in.${encodeURIComponent(`(${cycleCodes.join(",")})`)}&limit=200`,
+    )
+    : [];
+  const cyclesByCode = new Map((cycles || []).map((cycle: Record<string, any>) => [String(cycle.codigo), cycle]));
+  const today = currentArgentinaDate();
+  const enrollments = (allEnrollments || []).filter((enrollment: Record<string, any>) => {
+    const cycleCode = String(enrollment.ciclo_codigo || "").trim();
+    const cycle = cyclesByCode.get(cycleCode);
+    if (!cycle) return true;
+    const startsOn = String(cycle.fecha_inicio_ciclo || cycle.fecha_inicio || "").slice(0, 10);
+    const endsOn = String(cycle.fecha_fin || "").slice(0, 10);
+    return (!startsOn || startsOn <= today) && (!endsOn || endsOn >= today);
+  });
   const courseIds = [...new Set((enrollments || []).map((item: Record<string, any>) => item.curso_id).filter(Boolean).map(String))];
   const courses = courseIds.length
     ? await rest(`cursos?select=id,nombre,precio_curso,precio_inscripcion&id=in.${encodeURIComponent(`(${courseIds.join(",")})`)}&limit=200`)

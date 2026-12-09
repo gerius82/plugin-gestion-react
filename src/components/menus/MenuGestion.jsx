@@ -186,7 +186,7 @@ export default function MenuGestion() {
           <FaSun className="text-cyan-600 text-3xl" />
           <div>
             <span className="block font-semibold text-lg">Colonia Tecnológica</span>
-            <span className="block text-sm text-gray-500">Encuesta y resultados 2027</span>
+            <span className="block text-sm text-gray-500">Inscripciones, encuesta y resultados 2027</span>
           </div>
         </Link>
 

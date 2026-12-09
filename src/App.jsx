@@ -4,6 +4,7 @@ import { AccesoGestion, GestionAuthProvider, RequireGestionAuth, SeguridadGestio
 import Avisos from "./components/FichaAvisosAlumnos";
 import CambioTurno from "./components/CambioTurno";
 import CapInscripciones from "./components/CapInscripciones";
+import ColoniaInscripciones from "./components/ColoniaInscripciones";
 import ControlAsistencias from "./components/FichaControlAsistenciaMensual";
 import Cumples from "./components/FichaCumples";
 import CumplesAlumnos from "./components/FichaCumplesAlumnos";
@@ -18,6 +19,7 @@ import FichaAlumno from "./components/FichaAlumno";
 import FichaAsistencia from "./components/FichaAsistencia";
 import FichaRecuperar from "./components/FichaRecuperar";
 import Formulario from "./components/FormularioInscripcion";
+import FormularioColonia2027 from "./components/FormularioColonia2027";
 import FormularioVerano from "./components/FormularioInscripcionVerano";
 import GestorCiclos from "./components/GestorCiclos";
 import GestorCursos from "./components/GestorCursos";
@@ -90,6 +92,7 @@ function AppContent() {
             <Route path="/asistencias" element={<FichaAsistencia />} />
             <Route path="/pagos" element={<Pagos />} />
             <Route path="/encuesta-colonia-2027" element={<EncuestaColonia2027 />} />
+            <Route path="/colonia2027" element={<FormularioColonia2027 />} />
             <Route path="/reserva-verano-resultado" element={<ReservaVeranoResultado />} />
 
             {/* Todo el sector de Gestión requiere sesión */}
@@ -127,6 +130,7 @@ function AppContent() {
               <Route path="/notificaciones" element={<Notificaciones />} />
               <Route path="/whatsapp-centro" element={<WhatsAppCentro />} />
               <Route path="/encuesta-colonia-resultados" element={<EncuestaColoniaResultados />} />
+              <Route path="/colonia-inscripciones" element={<ColoniaInscripciones />} />
               <Route path="/reservas-verano" element={<ReservasVerano />} />
             </Route>
         </Routes>
