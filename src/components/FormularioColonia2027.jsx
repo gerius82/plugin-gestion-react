@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { FaCheck, FaClock, FaMapMarkerAlt, FaRobot } from "react-icons/fa";
+import "@fontsource/nunito-sans/latin-400.css";
+import "@fontsource/nunito-sans/latin-600.css";
+import "@fontsource/nunito-sans/latin-700.css";
+import "@fontsource/nunito-sans/latin-800.css";
 import coloniaImage from "../assets/colonia-tecnologica-verano-2027.png";
 import { useGestionAuth } from "./GestionAuth";
 
@@ -52,7 +56,7 @@ function Choice({ name, value, checked, onChange, title, detail, icon: Icon }) {
     <label className={`flex cursor-pointer gap-3 rounded-2xl border p-4 transition ${checked ? "border-cyan-500 bg-cyan-50 ring-2 ring-cyan-100" : "border-gray-200 bg-white hover:border-cyan-300"}`}>
       <input type="radio" name={name} value={value} checked={checked} onChange={onChange} className="mt-1 h-4 w-4 accent-cyan-700" />
       {Icon && <Icon className="mt-0.5 shrink-0 text-xl text-cyan-700" />}
-      <span><strong className="block text-gray-900">{title}</strong><span className="mt-0.5 block text-sm text-gray-500">{detail}</span></span>
+      <span className="min-w-0"><strong className="block whitespace-nowrap text-[15px] font-semibold text-gray-900 xl:text-base">{title}</strong><span className="mt-0.5 block text-sm font-semibold text-gray-500">{detail}</span></span>
     </label>
   );
 }
@@ -152,7 +156,7 @@ export default function FormularioColonia2027() {
   const inputClass = "mt-1.5 w-full rounded-xl border border-gray-300 bg-white px-3 py-2.5 font-normal text-gray-900 outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-100";
 
   return (
-    <main className="w-full max-w-4xl pb-12">
+    <main className="w-full max-w-4xl pb-12" style={{ fontFamily: '"Nunito Sans", sans-serif' }}>
       {previewMode && <div className="mb-5 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900"><strong>Vista previa administrativa:</strong> el formulario está oculto para las familias y el envío está deshabilitado.</div>}
       <header className="overflow-hidden rounded-3xl bg-white shadow-xl">
         <img src={coloniaImage} alt="Colonia Tecnológica de Verano 2027" className="max-h-[720px] w-full object-contain" />
