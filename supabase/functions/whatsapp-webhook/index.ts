@@ -152,6 +152,13 @@ const handleSummerCampaignReply = async (record: Record<string, any>) => {
   const serviceRoleKey = requiredSecret("SUPABASE_SERVICE_ROLE_KEY");
   const headers = { apikey: serviceRoleKey, Authorization: `Bearer ${serviceRoleKey}` };
 
+  const settingsResponse = await fetch(
+    `${supabaseUrl}/rest/v1/whatsapp_bot_settings?id=eq.true&select=enabled&limit=1`,
+    { headers },
+  );
+  const settings = settingsResponse.ok ? (await settingsResponse.json())?.[0] : null;
+  if (settings?.enabled !== true) return;
+
   const recipientResponse = await fetch(
     `${supabaseUrl}/rest/v1/whatsapp_campaign_recipients?phone=eq.${encodeURIComponent(record.from_phone)}&status=in.(sent,delivered,read)&select=campaign_id&order=created_at.desc&limit=10`,
     { headers },
