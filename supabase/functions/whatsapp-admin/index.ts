@@ -1351,6 +1351,7 @@ Deno.serve(async (request) => {
         method: "POST",
         headers: { "Content-Type": "application/json", Prefer: "return=representation" },
         body: JSON.stringify({
+          id: `whatsapp-propuesta-${crypto.randomUUID()}`,
           label,
           text,
           modulo: proposalTemplateModule,
