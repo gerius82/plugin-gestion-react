@@ -1137,9 +1137,11 @@ export default function WhatsAppCentro() {
                     <button
                       type="button"
                       onClick={() => openProposalWhatsApp(contact.phone)}
-                      className="!flex !h-11 !w-full items-center justify-center gap-2 rounded-lg !bg-green-600 px-4 text-sm font-semibold text-white hover:!bg-green-700 sm:!w-auto"
+                      className="!flex !h-11 !w-11 shrink-0 items-center justify-center rounded-full !bg-green-600 !p-0 text-white shadow-sm hover:!bg-green-700"
+                      title="Enviar propuesta por WhatsApp"
+                      aria-label={`Enviar propuesta por WhatsApp a ${contact.contactName || contact.phone}`}
                     >
-                      <FaWhatsapp className="text-lg" /> Enviar propuesta
+                      <FaWhatsapp className="text-xl" />
                     </button>
                   </div>
                 ))}
