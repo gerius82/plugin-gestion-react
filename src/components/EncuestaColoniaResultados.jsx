@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { FaArrowLeft, FaChartBar, FaDownload, FaSyncAlt } from "react-icons/fa";
+import { FaArrowLeft, FaChartBar, FaDownload, FaSyncAlt, FaWhatsapp } from "react-icons/fa";
 import { getSupabaseAuthClient } from "../lib/supabaseAuth";
 
 const labels = {
@@ -15,6 +15,30 @@ const labels = {
 const formatDate = (value) => new Intl.DateTimeFormat("es-AR", { dateStyle: "short", timeStyle: "short" }).format(new Date(value));
 
 const csvCell = (value) => `"${String(value ?? "").replace(/"/g, '""')}"`;
+
+const MESSAGE_KEY = "plugin_colonia_2027_mensaje_encuesta";
+const defaultProposalMessage = `¡Hola {{nombre}}! 😊
+
+Gracias por responder nuestra encuesta sobre la Colonia Tecnológica de Verano 2027.
+
+Ya tenemos disponible la propuesta para enero y febrero:
+• Para chicos y chicas de 5 a 10 años
+• Turnos mañana y tarde
+• Rosario Centro y Fisherton
+• Mes completo: $250.000
+• Quincena: $150.000
+• Cupos limitados a 10 chicos por turno
+
+Podés ver la información e inscribirte acá:
+https://gestion.plugin.ar/colonia2027
+
+Si tenés alguna duda, escribinos por acá. 🤖`;
+
+const whatsappPhone = (value) => {
+  const digits = String(value || "").replace(/\D/g, "");
+  if (digits.length < 10) return "";
+  return `549${digits.slice(-10)}`;
+};
 
 function StatCard({ value, label, detail }) {
   return <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm"><p className="text-3xl font-black text-cyan-700">{value}</p><p className="mt-1 font-bold text-gray-900">{label}</p>{detail && <p className="mt-1 text-xs text-gray-500">{detail}</p>}</div>;
@@ -62,6 +86,7 @@ export default function EncuestaColoniaResultados() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [filters, setFilters] = useState({ from: "", to: "", sede: "", turno: "", periodo: "", intencion: "" });
+  const [proposalMessage, setProposalMessage] = useState(() => localStorage.getItem(MESSAGE_KEY) || defaultProposalMessage);
 
   useEffect(() => { fetch("/config.json").then((response) => response.json()).then(setConfig).catch(() => setError("No se pudo cargar la configuración.")); }, []);
 
@@ -79,6 +104,7 @@ export default function EncuestaColoniaResultados() {
   };
 
   useEffect(() => { load(); }, [config]);
+  useEffect(() => { localStorage.setItem(MESSAGE_KEY, proposalMessage); }, [proposalMessage]);
 
   const filtered = useMemo(() => responses.filter((row) => {
     const date = new Date(row.created_at);
@@ -107,6 +133,15 @@ export default function EncuestaColoniaResultados() {
   };
 
   const highIntent = filtered.filter((row) => ["definitivamente", "probablemente"].includes(row.intencion_inscripcion));
+  const contactable = filtered.filter((row) => row.quiere_novedades && whatsappPhone(row.whatsapp_contacto));
+
+  const openWhatsapp = (row) => {
+    const phone = whatsappPhone(row.whatsapp_contacto);
+    if (!phone) return;
+    const firstName = String(row.nombre_contacto || "familia").trim().split(/\s+/)[0] || "familia";
+    const message = proposalMessage.replaceAll("{{nombre}}", firstName).trim();
+    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`, "_blank", "noopener,noreferrer");
+  };
 
   return (
     <main className="w-full max-w-7xl pb-10">
@@ -150,9 +185,25 @@ export default function EncuestaColoniaResultados() {
             <div className="xl:col-span-2"><CrossTable title="Demanda con intención alta: sede × turno" rowKeys={["centro", "fisherton", "cualquiera"]} rowLabels={labels.sede_preferida} columnKeys={["manana", "tarde", "cualquiera", "ninguno"]} columnLabels={labels.turno_preferido} rows={highIntent} rowField="sede_preferida" columnField="turno_preferido" /></div>
           </div>
 
+          <section className="mt-5 rounded-2xl border border-green-200 bg-white p-5 shadow-sm">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <h2 className="flex items-center gap-2 font-bold text-gray-900"><FaWhatsapp className="text-green-600" /> Mensaje para enviar la propuesta</h2>
+                <p className="mt-1 text-xs text-gray-500">Se guarda automáticamente en este navegador. Usá <strong>{"{{nombre}}"}</strong> para personalizar el saludo.</p>
+              </div>
+              <span className="rounded-full bg-green-50 px-3 py-1 text-xs font-bold text-green-800">{contactable.length} contactos disponibles</span>
+            </div>
+            <textarea value={proposalMessage} onChange={(event) => setProposalMessage(event.target.value)} rows="11" className="mt-4 w-full rounded-xl border border-gray-300 bg-gray-50 px-4 py-3 text-sm leading-relaxed outline-none focus:border-green-500 focus:ring-2 focus:ring-green-100" />
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-gray-500">
+              <span>El botón de cada fila abre WhatsApp con este mensaje; no se envía automáticamente.</span>
+              <button type="button" onClick={() => setProposalMessage(defaultProposalMessage)} className="!w-auto rounded-lg border border-gray-200 !bg-white px-3 py-2 font-semibold text-gray-700 hover:!bg-gray-50">Restablecer mensaje</button>
+            </div>
+            <p className="mt-3 rounded-lg bg-amber-50 p-3 text-xs text-amber-900"><strong>Importante:</strong> el formulario de inscripción sigue oculto. Antes de enviar este enlace, habilitalo desde Gestión → Colonia Tecnológica.</p>
+          </section>
+
           <section className="mt-5 overflow-hidden rounded-2xl border bg-white shadow-sm">
             <div className="p-5"><h2 className="font-bold">Respuestas individuales</h2><p className="text-xs text-gray-500">Los datos de contacto solo están disponibles dentro de este panel protegido.</p></div>
-            <div className="overflow-x-auto"><table className="w-full min-w-[1100px] text-sm"><thead className="bg-gray-50 text-left text-gray-600"><tr>{["Fecha", "Interés", "Intención", "Sede", "Turno", "Período", "Actividades", "Sugerencias", "Contacto"].map((item) => <th key={item} className="px-4 py-3">{item}</th>)}</tr></thead><tbody>{filtered.map((row) => <tr key={row.id} className="border-t align-top"><td className="whitespace-nowrap px-4 py-3">{formatDate(row.created_at)}</td><td className="px-4 py-3">{labels.interes[row.interes]}</td><td className="px-4 py-3">{labels.intencion_inscripcion[row.intencion_inscripcion]}</td><td className="px-4 py-3">{labels.sede_preferida[row.sede_preferida]}</td><td className="px-4 py-3">{labels.turno_preferido[row.turno_preferido]}</td><td className="px-4 py-3">{labels.periodo_interes[row.periodo_interes]}</td><td className="px-4 py-3">{(row.actividades || []).map((item) => labels.actividades[item]).join(", ")}</td><td className="max-w-xs whitespace-pre-wrap px-4 py-3">{row.sugerencias || "—"}</td><td className="px-4 py-3">{row.quiere_novedades ? <><strong>{row.nombre_contacto}</strong><br />{row.whatsapp_contacto}</> : "No solicitó"}</td></tr>)}</tbody></table></div>
+            <div className="overflow-x-auto"><table className="w-full min-w-[1180px] text-sm"><thead className="bg-gray-50 text-left text-gray-600"><tr>{["Fecha", "Interés", "Intención", "Sede", "Turno", "Período", "Actividades", "Sugerencias", "Contacto", "Enviar"].map((item) => <th key={item} className="px-4 py-3">{item}</th>)}</tr></thead><tbody>{filtered.map((row) => <tr key={row.id} className="border-t align-top"><td className="whitespace-nowrap px-4 py-3">{formatDate(row.created_at)}</td><td className="px-4 py-3">{labels.interes[row.interes]}</td><td className="px-4 py-3">{labels.intencion_inscripcion[row.intencion_inscripcion]}</td><td className="px-4 py-3">{labels.sede_preferida[row.sede_preferida]}</td><td className="px-4 py-3">{labels.turno_preferido[row.turno_preferido]}</td><td className="px-4 py-3">{labels.periodo_interes[row.periodo_interes]}</td><td className="px-4 py-3">{(row.actividades || []).map((item) => labels.actividades[item]).join(", ")}</td><td className="max-w-xs whitespace-pre-wrap px-4 py-3">{row.sugerencias || "—"}</td><td className="px-4 py-3">{row.quiere_novedades ? <><strong>{row.nombre_contacto}</strong><br />{row.whatsapp_contacto}</> : "No solicitó"}</td><td className="px-4 py-3 text-center">{row.quiere_novedades && whatsappPhone(row.whatsapp_contacto) ? <button type="button" onClick={() => openWhatsapp(row)} title={`Enviar propuesta a ${row.nombre_contacto || "este contacto"}`} aria-label={`Enviar propuesta por WhatsApp a ${row.nombre_contacto || "este contacto"}`} className="!inline-flex !h-10 !w-10 items-center justify-center rounded-full !bg-green-600 !p-0 text-lg text-white shadow-sm transition hover:!bg-green-700"><FaWhatsapp /></button> : <span className="text-gray-300">—</span>}</td></tr>)}</tbody></table></div>
           </section>
         </>
       )}
