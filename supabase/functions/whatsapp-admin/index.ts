@@ -97,6 +97,18 @@ const rest = async (path: string, init: RequestInit = {}) => {
   return text ? JSON.parse(text) : null;
 };
 
+const fetchPaged = async (path: string, maxRows = 10000) => {
+  const rows: Array<Record<string, any>> = [];
+  const pageSize = 1000;
+  const separator = path.includes("?") ? "&" : "?";
+  for (let offset = 0; offset < maxRows; offset += pageSize) {
+    const page = await rest(`${path}${separator}limit=${pageSize}&offset=${offset}`);
+    rows.push(...(page || []));
+    if (!page || page.length < pageSize) break;
+  }
+  return rows;
+};
+
 const fetchContacts = async (phones: string[]) => {
   const normalized = [...new Set(phones.map(normalizePhone).filter(Boolean))];
   if (!normalized.length) return [];
@@ -110,14 +122,17 @@ const fetchContacts = async (phones: string[]) => {
 };
 
 const fetchAllContacts = async () =>
-  await rest(
-    "inscripciones?select=id,persona_id,nombre,apellido,responsable,telefono,telefono_busqueda,telefono_alternativo,telefono_alternativo_busqueda,activo,creado_en&order=responsable.asc.nullslast,nombre.asc&limit=5000",
+  await fetchPaged(
+    "inscripciones?select=id,persona_id,nombre,apellido,responsable,telefono,telefono_busqueda,telefono_alternativo,telefono_alternativo_busqueda,activo,creado_en&order=responsable.asc.nullslast,nombre.asc",
   );
 
 const fetchAllActiveEnrollments = async () =>
-  await rest(
-    "matriculas?select=id,alumno_id,estado,curso_nombre,sede,dia,hora,ciclo_codigo&estado=eq.activa&limit=5000",
+  await fetchPaged(
+    "matriculas?select=id,alumno_id,estado,curso_nombre,sede,dia,hora,ciclo_codigo&estado=eq.activa",
   );
+
+const fetchAllAddressBookContacts = async () =>
+  await fetchPaged("whatsapp_contactos_agenda?select=nombre,telefono,telefono_normalizado");
 
 const proposalTemplateModule = "whatsapp_propuestas";
 
@@ -137,9 +152,10 @@ const fetchRecentWhatsAppMessages = async () => {
 };
 
 const buildUnregisteredContacts = async () => {
-  const [messages, contacts, templates] = await Promise.all([
+  const [messages, contacts, addressBook, templates] = await Promise.all([
     fetchRecentWhatsAppMessages(),
     fetchAllContacts(),
+    fetchAllAddressBookContacts(),
     rest(`avisos_plantillas?select=id,label,text,orden,activo,modulo&modulo=eq.${proposalTemplateModule}&activo=eq.true&order=orden.asc`),
   ]);
   const knownPhones = new Set<string>();
@@ -151,6 +167,10 @@ const buildUnregisteredContacts = async () => {
       const normalized = normalizePhone(phone);
       if (normalized) knownPhones.add(normalized);
     }
+  }
+  for (const contact of addressBook || []) {
+    const normalized = normalizePhone(contact.telefono_normalizado || contact.telefono);
+    if (normalized) knownPhones.add(normalized);
   }
 
   const grouped = new Map<string, Record<string, any>>();
@@ -180,6 +200,40 @@ const buildUnregisteredContacts = async () => {
     ),
     templates: templates || [],
   };
+};
+
+const importAddressBookContacts = async (items: Array<Record<string, any>>) => {
+  const unique = new Map<string, Record<string, string>>();
+  for (const item of items || []) {
+    const normalized = normalizePhone(item.phone || item.telefono);
+    if (normalized.length !== 10) continue;
+    const rawPhone = String(item.phone || item.telefono || "").trim();
+    const name = String(item.name || item.nombre || "").trim().replace(/\s+/g, " ").slice(0, 200);
+    const labels = String(item.labels || item.etiquetas || "").trim().slice(0, 500);
+    const current = unique.get(normalized);
+    if (!current || (!current.nombre && name)) {
+      unique.set(normalized, {
+        nombre: name,
+        telefono: rawPhone || normalized,
+        telefono_normalizado: normalized,
+        origen: "google_contacts",
+        etiquetas: labels,
+        actualizado_en: new Date().toISOString(),
+      });
+    }
+  }
+  const rows = [...unique.values()];
+  for (let offset = 0; offset < rows.length; offset += 500) {
+    await rest("whatsapp_contactos_agenda?on_conflict=telefono_normalizado", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Prefer: "resolution=merge-duplicates,return=minimal",
+      },
+      body: JSON.stringify(rows.slice(offset, offset + 500)),
+    });
+  }
+  return { imported: rows.length };
 };
 
 const fetchCampaignAudience = async (audience: string) => {
@@ -1197,12 +1251,22 @@ Si el alumno asiste dos veces por semana, en el mismo o en distintos talleres, t
 Deno.serve(async (request) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   try {
+    const requestUrl = new URL(request.url);
+    if (request.method === "POST" && requestUrl.searchParams.get("import_address_book") === "1") {
+      const expectedToken = Deno.env.get("CONTACT_IMPORT_TOKEN") || "";
+      const providedToken = request.headers.get("x-contact-import-token") || "";
+      if (!expectedToken || providedToken !== expectedToken) {
+        return jsonResponse(403, { ok: false, error: "Importación no autorizada" });
+      }
+      const body = await parseBody(request);
+      const result = await importAddressBookContacts(Array.isArray(body.contacts) ? body.contacts : []);
+      return jsonResponse(200, { ok: true, ...result });
+    }
     if (!(await verifyAdmin(request))) {
       return jsonResponse(403, { ok: false, error: "Acceso administrativo requerido" });
     }
 
     if (request.method === "GET") {
-      const requestUrl = new URL(request.url);
       const mediaId = requestUrl.searchParams.get("media_id")?.trim();
       if (mediaId) {
         if (!/^[A-Za-z0-9._-]+$/.test(mediaId)) {
@@ -1249,6 +1313,10 @@ Deno.serve(async (request) => {
     }
 
     const body = await parseBody(request);
+    if (body.action === "import_address_book") {
+      const result = await importAddressBookContacts(Array.isArray(body.contacts) ? body.contacts : []);
+      return jsonResponse(200, { ok: true, ...result });
+    }
     if (body.action === "save_proposal_template") {
       const label = String(body.label || "").trim().slice(0, 100);
       const text = String(body.text || "").trim().slice(0, 4000);
