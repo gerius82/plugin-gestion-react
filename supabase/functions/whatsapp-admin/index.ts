@@ -119,6 +119,69 @@ const fetchAllActiveEnrollments = async () =>
     "matriculas?select=id,alumno_id,estado,curso_nombre,sede,dia,hora,ciclo_codigo&estado=eq.activa&limit=5000",
   );
 
+const proposalTemplateModule = "whatsapp_propuestas";
+
+const fetchRecentWhatsAppMessages = async () => {
+  const since = new Date();
+  since.setFullYear(since.getFullYear() - 1);
+  const rows: Array<Record<string, any>> = [];
+  const pageSize = 1000;
+  for (let offset = 0; offset < 10000; offset += pageSize) {
+    const page = await rest(
+      `whatsapp_messages?select=id,from_phone,contact_name,message_type,text_body,payload,received_at&received_at=gte.${encodeURIComponent(since.toISOString())}&order=received_at.desc&limit=${pageSize}&offset=${offset}`,
+    );
+    rows.push(...(page || []));
+    if (!page || page.length < pageSize) break;
+  }
+  return rows;
+};
+
+const buildUnregisteredContacts = async () => {
+  const [messages, contacts, templates] = await Promise.all([
+    fetchRecentWhatsAppMessages(),
+    fetchAllContacts(),
+    rest(`avisos_plantillas?select=id,label,text,orden,activo,modulo&modulo=eq.${proposalTemplateModule}&activo=eq.true&order=orden.asc`),
+  ]);
+  const knownPhones = new Set<string>();
+  for (const contact of contacts || []) {
+    for (const phone of [
+      contact.telefono_busqueda || contact.telefono,
+      contact.telefono_alternativo_busqueda || contact.telefono_alternativo,
+    ]) {
+      const normalized = normalizePhone(phone);
+      if (normalized) knownPhones.add(normalized);
+    }
+  }
+
+  const grouped = new Map<string, Record<string, any>>();
+  for (const message of messages || []) {
+    if (message.payload?._direction === "outbound") continue;
+    const phone = normalizePhone(message.from_phone);
+    if (!phone || knownPhones.has(phone)) continue;
+    const current = grouped.get(phone);
+    if (!current) {
+      grouped.set(phone, {
+        phone: normalizeOutboundPhone(message.from_phone) || String(message.from_phone || "").replace(/\D/g, ""),
+        contactName: String(message.contact_name || "").trim(),
+        lastMessageAt: message.received_at,
+        lastMessageText: String(message.text_body || "").trim(),
+        lastMessageType: message.message_type || "text",
+        inboundCount: 1,
+      });
+    } else {
+      current.inboundCount += 1;
+      if (!current.contactName && message.contact_name) current.contactName = String(message.contact_name).trim();
+    }
+  }
+
+  return {
+    contacts: [...grouped.values()].sort((left, right) =>
+      new Date(right.lastMessageAt).getTime() - new Date(left.lastMessageAt).getTime()
+    ),
+    templates: templates || [],
+  };
+};
+
 const fetchCampaignAudience = async (audience: string) => {
   if (!["active", "inactive", "all"].includes(audience)) throw new Error("Filtro de destinatarios inválido.");
   const [contacts, enrollments] = await Promise.all([
@@ -1175,6 +1238,9 @@ Deno.serve(async (request) => {
       if (requestUrl.searchParams.get("updates") === "1") {
         return jsonResponse(200, { ok: true, ...(await buildMessageUpdates()) });
       }
+      if (requestUrl.searchParams.get("unregistered") === "1") {
+        return jsonResponse(200, { ok: true, ...(await buildUnregisteredContacts()) });
+      }
       return jsonResponse(200, { ok: true, ...(await buildInbox()) });
     }
 
@@ -1183,6 +1249,49 @@ Deno.serve(async (request) => {
     }
 
     const body = await parseBody(request);
+    if (body.action === "save_proposal_template") {
+      const label = String(body.label || "").trim().slice(0, 100);
+      const text = String(body.text || "").trim().slice(0, 4000);
+      if (!label || !text) throw new Error("Completá el nombre y el mensaje de la plantilla.");
+      const id = String(body.id || "").trim();
+      if (id) {
+        const updated = await rest(
+          `avisos_plantillas?id=eq.${encodeURIComponent(id)}&modulo=eq.${proposalTemplateModule}`,
+          {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json", Prefer: "return=representation" },
+            body: JSON.stringify({ label, text }),
+          },
+        );
+        return jsonResponse(200, { ok: true, template: updated?.[0] || null });
+      }
+      const existing = await rest(
+        `avisos_plantillas?select=orden&modulo=eq.${proposalTemplateModule}&order=orden.desc&limit=1`,
+      );
+      const created = await rest("avisos_plantillas", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Prefer: "return=representation" },
+        body: JSON.stringify({
+          label,
+          text,
+          modulo: proposalTemplateModule,
+          activo: true,
+          orden: Number(existing?.[0]?.orden || 0) + 1,
+        }),
+      });
+      return jsonResponse(200, { ok: true, template: created?.[0] || null });
+    }
+
+    if (body.action === "delete_proposal_template") {
+      const id = String(body.id || "").trim();
+      if (!id) throw new Error("Plantilla inválida.");
+      await rest(`avisos_plantillas?id=eq.${encodeURIComponent(id)}&modulo=eq.${proposalTemplateModule}`, {
+        method: "DELETE",
+        headers: { Prefer: "return=minimal" },
+      });
+      return jsonResponse(200, { ok: true });
+    }
+
     if (body.action === "mark_read") {
       const phone = String(body.phone || "");
       await Promise.all([

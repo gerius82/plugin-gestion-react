@@ -26,6 +26,14 @@ import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 
 const normalizePhone = (value) => String(value || "").replace(/\D/g, "").slice(-10);
 
+const whatsappPhone = (value) => {
+  const digits = String(value || "").replace(/\D/g, "");
+  if (/^549\d{10}$/.test(digits)) return digits;
+  if (/^54\d{10}$/.test(digits)) return `549${digits.slice(2)}`;
+  if (/^\d{10}$/.test(digits)) return `549${digits}`;
+  return digits;
+};
+
 const summerCampaignText = `☀️🤖 *¡Ya está abierta la inscripción al Taller de Robótica de Verano 2027!*
 
 ¡Este verano, la diversión también está en Plugin! En un ambiente climatizado, los chicos y chicas de *5 a 12 años* van a construir y programar robots, compartir con otros y descubrir la tecnología a través del juego. No necesitan conocimientos previos.
@@ -284,6 +292,13 @@ export default function WhatsAppCentro() {
   const [campaignWindowEnd, setCampaignWindowEnd] = useState("20:00");
   const [campaigns, setCampaigns] = useState([]);
   const [massCampaignResult, setMassCampaignResult] = useState(null);
+  const [unregisteredData, setUnregisteredData] = useState({ contacts: [], templates: [] });
+  const [unregisteredLoading, setUnregisteredLoading] = useState(false);
+  const [unregisteredFilter, setUnregisteredFilter] = useState("");
+  const [unregisteredMonths, setUnregisteredMonths] = useState("6");
+  const [proposalMessage, setProposalMessage] = useState(() => localStorage.getItem("whatsapp-proposal-message") || "");
+  const [proposalTemplateName, setProposalTemplateName] = useState("");
+  const [selectedProposalTemplate, setSelectedProposalTemplate] = useState("");
 
   const [simPhone, setSimPhone] = useState("3412153057");
   const [simInput, setSimInput] = useState("");
@@ -365,6 +380,10 @@ export default function WhatsAppCentro() {
   useEffect(() => {
     loadInbox();
   }, [config]);
+
+  useEffect(() => {
+    localStorage.setItem("whatsapp-proposal-message", proposalMessage);
+  }, [proposalMessage]);
 
   useEffect(() => {
     if (!config) return;
@@ -713,6 +732,85 @@ export default function WhatsAppCentro() {
     return () => window.clearInterval(interval);
   }, [tab, config]);
 
+  const loadUnregisteredContacts = async () => {
+    if (!config || unregisteredLoading) return;
+    try {
+      setUnregisteredLoading(true);
+      setError("");
+      const result = await api(undefined, "?unregistered=1");
+      setUnregisteredData({
+        contacts: result.contacts || [],
+        templates: result.templates || [],
+      });
+    } catch (currentError) {
+      setError(currentError.message || String(currentError));
+    } finally {
+      setUnregisteredLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (tab === "unregistered") loadUnregisteredContacts();
+  }, [tab, config]);
+
+  const visibleUnregisteredContacts = useMemo(() => {
+    const months = Number(unregisteredMonths || 0);
+    const cutoff = months ? new Date() : null;
+    if (cutoff) cutoff.setMonth(cutoff.getMonth() - months);
+    const query = unregisteredFilter.trim().toLowerCase();
+    return (unregisteredData.contacts || []).filter((contact) => {
+      if (cutoff && new Date(contact.lastMessageAt) < cutoff) return false;
+      if (!query) return true;
+      return [contact.phone, contact.contactName, contact.lastMessageText]
+        .join(" ")
+        .toLowerCase()
+        .includes(query);
+    });
+  }, [unregisteredData.contacts, unregisteredFilter, unregisteredMonths]);
+
+  const openProposalWhatsApp = (phone) => {
+    const destination = whatsappPhone(phone);
+    if (!destination) return;
+    const text = proposalMessage.trim();
+    window.open(`https://wa.me/${destination}${text ? `?text=${encodeURIComponent(text)}` : ""}`, "_blank", "noopener,noreferrer");
+  };
+
+  const saveProposalTemplate = async () => {
+    if (!proposalTemplateName.trim() || !proposalMessage.trim() || busy) return;
+    try {
+      setBusy(true);
+      setError("");
+      await api({
+        action: "save_proposal_template",
+        label: proposalTemplateName,
+        text: proposalMessage,
+      });
+      setProposalTemplateName("");
+      await loadUnregisteredContacts();
+    } catch (currentError) {
+      setError(currentError.message || String(currentError));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const deleteProposalTemplate = async () => {
+    if (!selectedProposalTemplate || busy) return;
+    const template = (unregisteredData.templates || []).find((item) => String(item.id) === selectedProposalTemplate);
+    if (!window.confirm(`¿Eliminar el mensaje guardado "${template?.label || "seleccionado"}"?`)) return;
+    try {
+      setBusy(true);
+      setError("");
+      await api({ action: "delete_proposal_template", id: selectedProposalTemplate });
+      setSelectedProposalTemplate("");
+      await loadUnregisteredContacts();
+    } catch (currentError) {
+      setError(currentError.message || String(currentError));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const updateMessageAnalysis = (messageId, analysis) => {
     setData((current) => ({
       ...current,
@@ -878,7 +976,7 @@ export default function WhatsAppCentro() {
         </button>
       </div>
 
-      <div className="mb-4 grid grid-cols-2 gap-1 rounded-xl border border-gray-200 bg-white p-1 shadow-sm sm:grid-cols-4">
+      <div className="mb-4 grid grid-cols-2 gap-1 rounded-xl border border-gray-200 bg-white p-1 shadow-sm sm:grid-cols-5">
         <button
           type="button"
           onClick={() => setTab("inbox")}
@@ -892,6 +990,13 @@ export default function WhatsAppCentro() {
           className={`!w-full rounded-lg px-3 py-2.5 font-semibold transition ${tab === "contacts" ? "!bg-green-600 !text-white shadow-sm hover:!bg-green-700" : "!bg-transparent !text-gray-700 hover:!bg-gray-100"}`}
         >
           <FaAddressBook className="inline mr-2" /> Agenda
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab("unregistered")}
+          className={`!w-full rounded-lg px-3 py-2.5 font-semibold transition ${tab === "unregistered" ? "!bg-green-600 !text-white shadow-sm hover:!bg-green-700" : "!bg-transparent !text-gray-700 hover:!bg-gray-100"}`}
+        >
+          <FaPhoneAlt className="inline mr-2" /> Sin registrar
         </button>
         <button
           type="button"
@@ -910,6 +1015,139 @@ export default function WhatsAppCentro() {
       </div>
 
       {error && <div className="mb-4 rounded-lg bg-red-50 border border-red-200 p-3 text-red-700">{error}</div>}
+
+      {tab === "unregistered" && (
+        <div className="space-y-5">
+          <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+            <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+              <div>
+                <h2 className="flex items-center gap-2 text-xl font-bold text-gray-900"><FaWhatsapp className="text-green-600" /> Propuestas a contactos sin registrar</h2>
+                <p className="mt-1 text-sm text-gray-500">Son números que escribieron por WhatsApp y no coinciden con ningún alumno ni teléfono alternativo.</p>
+              </div>
+              <button
+                type="button"
+                onClick={loadUnregisteredContacts}
+                disabled={unregisteredLoading}
+                className="!flex !w-auto items-center gap-2 rounded-lg border border-gray-200 !bg-white px-3 py-2 text-sm font-semibold text-gray-700 hover:!bg-gray-50 disabled:opacity-50"
+              >
+                <FaSyncAlt className={unregisteredLoading ? "animate-spin" : ""} /> Actualizar lista
+              </button>
+            </div>
+
+            <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+              <div>
+                <label className="block text-sm font-semibold text-gray-800" htmlFor="proposal-message">Mensaje para enviar</label>
+                <textarea
+                  id="proposal-message"
+                  value={proposalMessage}
+                  onChange={(event) => setProposalMessage(event.target.value)}
+                  rows={7}
+                  placeholder="Escribí acá la propuesta. Podés cambiarla antes de abrir cada chat."
+                  className="mt-1 w-full resize-y rounded-xl border border-gray-300 px-3 py-3 text-sm outline-none focus:border-green-500 focus:ring-2 focus:ring-green-100"
+                />
+                <p className="mt-1 text-xs text-gray-500">El botón abre WhatsApp con este texto preparado. El envío siempre lo confirmás vos.</p>
+              </div>
+
+              <div className="rounded-xl border border-gray-200 bg-gray-50 p-4">
+                <label className="block text-sm font-semibold text-gray-800" htmlFor="proposal-template">Mensajes guardados</label>
+                <div className="mt-1 flex gap-2">
+                  <select
+                    id="proposal-template"
+                    value={selectedProposalTemplate}
+                    onChange={(event) => {
+                      const id = event.target.value;
+                      setSelectedProposalTemplate(id);
+                      const template = (unregisteredData.templates || []).find((item) => String(item.id) === id);
+                      if (template) setProposalMessage(template.text || "");
+                    }}
+                    className="min-w-0 flex-1 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm"
+                  >
+                    <option value="">Elegir mensaje…</option>
+                    {(unregisteredData.templates || []).map((template) => <option key={template.id} value={template.id}>{template.label}</option>)}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={deleteProposalTemplate}
+                    disabled={!selectedProposalTemplate || busy}
+                    className="!flex !h-10 !w-10 shrink-0 items-center justify-center rounded-lg !bg-white !p-0 text-red-600 hover:!bg-red-50 disabled:opacity-40"
+                    aria-label="Eliminar mensaje guardado"
+                  ><FaTrash /></button>
+                </div>
+                <label className="mt-4 block text-sm font-semibold text-gray-800" htmlFor="proposal-template-name">Guardar el texto actual</label>
+                <input
+                  id="proposal-template-name"
+                  value={proposalTemplateName}
+                  onChange={(event) => setProposalTemplateName(event.target.value)}
+                  placeholder="Ej.: Colonia de verano"
+                  className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm"
+                />
+                <button
+                  type="button"
+                  onClick={saveProposalTemplate}
+                  disabled={busy || !proposalTemplateName.trim() || !proposalMessage.trim()}
+                  className="mt-2 !w-full rounded-lg !bg-green-600 px-3 py-2 text-sm font-semibold text-white hover:!bg-green-700 disabled:opacity-40"
+                >Guardar mensaje</button>
+              </div>
+            </div>
+          </section>
+
+          <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+            <div className="flex flex-col gap-3 border-b bg-gray-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h3 className="font-bold text-gray-900">Contactos encontrados</h3>
+                <p className="text-sm text-gray-500">{visibleUnregisteredContacts.length} número(s) en el período elegido</p>
+              </div>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <div className="relative">
+                  <FaSearch className="pointer-events-none absolute left-3 top-3 text-sm text-gray-400" />
+                  <input
+                    type="search"
+                    value={unregisteredFilter}
+                    onChange={(event) => setUnregisteredFilter(event.target.value)}
+                    placeholder="Buscar número, nombre o consulta"
+                    className="w-full rounded-lg border border-gray-300 bg-white py-2.5 pl-9 pr-3 text-sm sm:w-72"
+                  />
+                </div>
+                <select value={unregisteredMonths} onChange={(event) => setUnregisteredMonths(event.target.value)} className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm">
+                  <option value="1">Último mes</option>
+                  <option value="3">Últimos 3 meses</option>
+                  <option value="6">Últimos 6 meses</option>
+                  <option value="12">Últimos 12 meses</option>
+                </select>
+              </div>
+            </div>
+
+            {unregisteredLoading ? (
+              <div className="p-10 text-center text-gray-500"><FaSyncAlt className="mr-2 inline animate-spin" /> Buscando conversaciones…</div>
+            ) : visibleUnregisteredContacts.length === 0 ? (
+              <div className="p-10 text-center text-gray-500">No se encontraron contactos sin registrar con esos filtros.</div>
+            ) : (
+              <div className="divide-y divide-gray-100">
+                {visibleUnregisteredContacts.map((contact) => (
+                  <div key={contact.phone} className="grid gap-3 p-4 hover:bg-gray-50 sm:grid-cols-[220px_minmax(0,1fr)_auto] sm:items-center">
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold text-gray-900">{contact.contactName || `+${contact.phone}`}</p>
+                      <p className="mt-0.5 text-sm text-gray-500">+{contact.phone}</p>
+                      <p className="mt-1 text-xs text-gray-400">{formatMessageDate(contact.lastMessageAt)} · {contact.inboundCount} mensaje(s)</p>
+                    </div>
+                    <div className="min-w-0 rounded-lg bg-gray-100 px-3 py-2">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Última consulta</p>
+                      <p className="mt-1 line-clamp-3 whitespace-pre-wrap text-sm text-gray-700">{friendlyMessageText(contact.lastMessageText, contact.lastMessageType)}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => openProposalWhatsApp(contact.phone)}
+                      className="!flex !h-11 !w-full items-center justify-center gap-2 rounded-lg !bg-green-600 px-4 text-sm font-semibold text-white hover:!bg-green-700 sm:!w-auto"
+                    >
+                      <FaWhatsapp className="text-lg" /> Enviar propuesta
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+      )}
 
       {(tab === "inbox" || tab === "contacts") && (
         <div className="grid min-h-[620px] grid-cols-1 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm lg:grid-cols-[340px_minmax(0,1fr)] xl:grid-cols-[340px_minmax(0,1fr)_290px]">
