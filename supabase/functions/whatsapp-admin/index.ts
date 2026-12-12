@@ -1135,6 +1135,17 @@ const simulate = async (phone: string, input: string) => {
   }
 
   if (selectedAction === "schedule_change" || includesAny(normalizedInput, ["cambio de turno", "cambiar turno", "cambiar horario", "otro turno"])) {
+    if (argentinaDateIso(new Date()) > "2026-12-19") {
+      return {
+        message: "El ciclo 2026 finalizó el 19 de diciembre. Los cambios de turno ya están cerrados.",
+        options: numberedOptions([
+          { action: "menu", label: "Volver al menú principal" },
+          { action: "human", label: "Hablar con una persona" },
+        ]),
+        nextStep: "menu",
+        context,
+      };
+    }
     if (!hasActiveEnrollment) {
       return {
         message: "El cambio de turno corresponde a alumnos con cursado activo. Podés elegir *Talleres e inscripciones* o *Hablar con una persona*.",

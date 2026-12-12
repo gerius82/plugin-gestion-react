@@ -32,6 +32,8 @@ const fechaArgentinaISO = (fecha = new Date()) => {
   return `${valor("year")}-${valor("month")}-${valor("day")}`;
 };
 
+const FECHA_FIN_CAMBIOS_TURNO = "2026-12-19";
+
 const elegirCicloEnCurso = (ciclos = []) => {
   const hoy = fechaArgentinaISO();
   const activos = ciclos.filter((ciclo) => ciclo?.activo);
@@ -58,6 +60,7 @@ export default function CambioTurno() {
   const from = params.get("from");
   const telefonoInicial = params.get("telefono") || "";
   const rutaVolver = from === "alumnos-menu" ? "/alumnos-menu" : "/menu-padres";
+  const cambiosCerrados = fechaArgentinaISO() > FECHA_FIN_CAMBIOS_TURNO;
 
   const [config, setConfig] = useState(null);
   const [telefono, setTelefono] = useState(telefonoInicial);
@@ -151,6 +154,11 @@ export default function CambioTurno() {
     setAlumnos([]);
     setTurnosDisponibles([]);
     setTurnoSeleccionado("");
+
+    if (cambiosCerrados) {
+      setError("El ciclo 2026 finalizó el 19 de diciembre. Ya no se pueden solicitar cambios de turno.");
+      return;
+    }
 
     const tel = normalizarTelefonoBusqueda(telefonoForzado).slice(-10);
     if (!tel) {
@@ -301,6 +309,11 @@ export default function CambioTurno() {
     setError("");
     setOkMsg("");
 
+    if (cambiosCerrados) {
+      setError("El ciclo 2026 finalizó el 19 de diciembre. Ya no se pueden solicitar cambios de turno.");
+      return;
+    }
+
     const seleccionados = alumnos.filter((a) => a.selected);
     if (seleccionados.length === 0) {
       setError("Seleccioná al menos un alumno.");
@@ -375,7 +388,9 @@ export default function CambioTurno() {
       </div>
       <div className="bg-white p-6 rounded-2xl shadow max-w-xl mx-auto">
       <p className="text-sm text-gray-600 text-center mb-4">
-        Podés solicitar un cambio de turno si hay disponibilidad en la misma sede.
+        {cambiosCerrados
+          ? "El ciclo 2026 finalizó el 19 de diciembre. Los cambios de turno ya están cerrados."
+          : "Podés solicitar un cambio de turno si hay disponibilidad en la misma sede. Disponible hasta el 19 de diciembre inclusive."}
       </p>
 
       <label className="block font-medium mb-1">Buscar por teléfono</label>
@@ -385,10 +400,11 @@ export default function CambioTurno() {
         placeholder="Ej: 3411234567"
         value={telefono}
         onChange={(e) => setTelefono(e.target.value)}
+        disabled={cambiosCerrados}
       />
       <button
         onClick={() => buscar()}
-        disabled={loading || !config}
+        disabled={loading || !config || cambiosCerrados}
         className="px-4 py-2 rounded-md bg-green-500 text-white font-semibold hover:bg-green-600 disabled:opacity-50"
       >
         {loading ? "Buscando..." : "Buscar"}
