@@ -63,7 +63,13 @@ export default function MenuPadres() {
         className="bg-white border-l-8 border-green-500 text-gray-800 rounded-xl p-5 shadow hover:shadow-md transition hover:scale-[1.02] text-left flex items-center gap-4"
       >
         <FaUserEdit className="text-green-500 text-3xl" />
-        <span className="font-semibold text-lg">Información de talleres</span>
+        <div className="flex flex-col gap-1">
+          <span className="font-semibold text-lg">Información de talleres</span>
+          <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-orange-600">
+            <FaSun className="text-orange-500" />
+            Incluye Taller de Verano 2027
+          </span>
+        </div>
       </Link>
 
       {coloniaVisible && (
@@ -78,7 +84,12 @@ export default function MenuPadres() {
               <span className="text-xs text-gray-500">Inscripción para enero y febrero · De 5 a 10 años</span>
             </div>
           </Link>
-          <span className="absolute top-2 right-6 rounded-full border border-sky-200 bg-sky-100 px-3 py-1 text-xs font-bold text-sky-700 shadow-sm">Nuevo</span>
+          <span
+            className="absolute top-2 right-6 rounded-full border border-sky-200 bg-sky-100 px-3 py-1 text-xs font-bold text-sky-700 shadow-md animate-blink"
+            style={{ boxShadow: "0 0 10px rgba(14, 165, 233, 0.28)" }}
+          >
+            Nuevo
+          </span>
         </div>
       )}
 
@@ -118,12 +129,6 @@ export default function MenuPadres() {
               <span className="text-xs text-gray-500">Cumples creativos para chicos de 7 a 12 años</span>
             </div>
           </Link>
-          <span
-            className="absolute top-2 right-6 text-xs font-bold px-3 py-1 rounded-full bg-pink-100 text-pink-700 border border-pink-200 shadow-md animate-blink"
-            style={{ boxShadow: "0 0 10px rgba(236, 72, 153, 0.28)" }}
-          >
-            Nuevo
-          </span>
         </div>
       ) : (
         <div className="bg-gray-100 border-l-8 border-gray-300 text-gray-500 rounded-xl p-5 shadow-sm text-left flex items-center gap-4 cursor-not-allowed">
