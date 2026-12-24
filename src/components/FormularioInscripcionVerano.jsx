@@ -155,13 +155,7 @@ const FormularioInscripcionVerano = ({ origenPredeterminado = null, fromPredeter
         const n = normalizarTextoComparacion(p?.nombre);
         const a = normalizarTextoComparacion(p?.apellido);
         return nombreNorm && apellidoNorm && n === nombreNorm && a === apellidoNorm;
-      }) ||
-      lista.find((p) => {
-        const tel = String(p?.telefono || "").replace(/\D/g, "");
-        return telefono && tel.includes(telefono);
-      }) ||
-      lista.find((p) => String(p?.email || "").trim().toLowerCase() === email) ||
-      null;
+      }) || null;
 
       return persona?.persona_id || persona?.id || null;
     } catch {
