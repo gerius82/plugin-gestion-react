@@ -265,7 +265,9 @@ const FormularioInscripcionVerano = ({ origenPredeterminado = null, fromPredeter
         counts.set(key, (counts.get(key) || 0) + 1);
       });
 
-      const cards = (Array.isArray(turnos) ? turnos : []).map((t) => {
+      const cards = (Array.isArray(turnos) ? turnos : [])
+        .filter((t) => (turnosConfig?.[sede]?.[t.dia] || []).includes(t.hora))
+        .map((t) => {
         const key = `${t.dia}||${t.hora}`;
         const anotados = counts.get(key) || 0;
         const cupo = Number(t.cupo_maximo);
@@ -278,7 +280,7 @@ const FormularioInscripcionVerano = ({ origenPredeterminado = null, fromPredeter
           anotados,
           listaEspera,
         };
-      });
+        });
 
       const ordenMap = {
         lunes: 0,
@@ -418,7 +420,7 @@ const FormularioInscripcionVerano = ({ origenPredeterminado = null, fromPredeter
 
     // Traigo los cursos activos del Taller de Verano 2027.
     const resCursos = await fetch(
-      `${config.supabaseUrl}/rest/v1/cursos?select=id,nombre,ciclo,turnos_config&ciclo=eq.${encodeURIComponent(CICLO_VERANO)}&activo=eq.true&order=nombre.asc`,
+      `${config.supabaseUrl}/rest/v1/cursos?select=id,nombre,ciclo,turnos_config&ciclo=eq.${encodeURIComponent(CICLO_VERANO)}&activo=eq.true&nombre=eq.Rob%C3%B3tica&order=nombre.asc`,
       { headers: supaHeaders(config) }
     );
     const dataCursos = await resCursos.json();

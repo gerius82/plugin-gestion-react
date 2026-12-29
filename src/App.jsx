@@ -21,6 +21,7 @@ import FichaRecuperar from "./components/FichaRecuperar";
 import Formulario from "./components/FormularioInscripcion";
 import FormularioColonia2027 from "./components/FormularioColonia2027";
 import FormularioVerano from "./components/FormularioInscripcionVerano";
+import FormularioRoboticaInclusiva from "./components/FormularioRoboticaInclusiva";
 import GestorCiclos from "./components/GestorCiclos";
 import GestorCursos from "./components/GestorCursos";
 import GestorFeriados from "./components/GestorFeriados";
@@ -73,6 +74,7 @@ function AppContent() {
             {/* Accesos públicos para familias y profesores */}
             <Route path="/formulario" element={<Formulario />} />
             <Route path="/formulario-verano" element={<FormularioVerano />} />
+            <Route path="/robotica-inclusiva" element={<FormularioRoboticaInclusiva />} />
             <Route
               path="/verano2027"
               element={<FormularioVerano origenPredeterminado="padres" fromPredeterminado="menu-intermedio" />}

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { FaArrowLeft, FaCalendarAlt, FaEye, FaSun } from "react-icons/fa";
+import { FaArrowLeft, FaCalendarAlt, FaEye, FaRobot, FaSun } from "react-icons/fa";
 
 const CICLO_VERANO = "TDV_2027";
 
@@ -85,6 +85,16 @@ export default function MenuFormulariosGestion() {
 
       {!cargando && !error && (
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+          <Link to="/robotica-inclusiva?origen=gestion" className="group rounded-2xl border-l-8 border-emerald-500 bg-white p-5 shadow-md transition hover:-translate-y-0.5 hover:shadow-xl">
+            <div className="flex items-start gap-4">
+              <FaRobot className="mt-1 shrink-0 text-3xl text-emerald-600" />
+              <div>
+                <h2 className="text-lg font-bold text-gray-900">Robótica Inclusiva</h2>
+                <p className="mt-2 text-sm text-gray-600">Enero y febrero 2027 · Fisherton · Lunes y/o miércoles de 10 a 12 h · 14 a 18 años</p>
+                <span className="mt-4 inline-flex items-center gap-2 font-semibold text-emerald-700"><FaEye /> Ver formulario</span>
+              </div>
+            </div>
+          </Link>
           {ciclos.map((ciclo) => {
             const futura = ciclo.fecha_inicio && ciclo.fecha_inicio > hoy;
             const finalizada = ciclo.fecha_fin && ciclo.fecha_fin < hoy;
