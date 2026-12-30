@@ -188,7 +188,7 @@ export default function MenuInscripcionPadres() {
             {ciclos.some((c) => c.codigo === CICLO_VERANO_ACTUAL && c.activo && (!c.fecha_inicio || c.fecha_inicio <= hoyISO) && (!c.fecha_fin || c.fecha_fin >= hoyISO)) && (
               <Link to="/robotica-inclusiva?origen=padres" className="flex items-center gap-4 rounded-2xl border border-emerald-300 bg-white p-4 shadow-sm transition hover:border-emerald-500 hover:shadow-md">
                 <FaRobot className="ml-2 shrink-0 text-3xl text-emerald-600" />
-                <span><strong className="block text-lg text-gray-900">Robótica Inclusiva</strong><span className="text-sm text-gray-600">Enero y febrero 2027 · Fisherton · Lunes y/o miércoles de 10 a 12 h · 14 a 18 años</span></span>
+                <span><span className="block text-lg text-gray-900">Robótica Inclusiva</span><span className="text-sm text-gray-600">Enero y febrero 2027 · Fisherton · Lunes y/o miércoles de 10 a 12 h · 14 a 18 años</span></span>
               </Link>
             )}
           </div>

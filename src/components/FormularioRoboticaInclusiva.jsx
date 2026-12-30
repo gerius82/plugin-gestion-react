@@ -26,6 +26,7 @@ const datosIniciales = {
 export default function FormularioRoboticaInclusiva() {
   const [params] = useSearchParams();
   const esGestion = params.get("origen") === "gestion";
+  const vieneDelMenu = esGestion || params.get("origen") === "padres";
   const volver = esGestion ? "/formularios-inscripcion" : "/menu-inscripcion-padres";
   const [config, setConfig] = useState(null);
   const [cursoId, setCursoId] = useState(null);
@@ -271,11 +272,13 @@ export default function FormularioRoboticaInclusiva() {
             )}
           </>
         )}
-        <div className="mt-8 flex justify-center border-t border-slate-200 pt-6">
-          <Link to={volver} className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-6 py-2.5 text-sm font-semibold text-gray-700 shadow-sm transition hover:bg-gray-50 hover:shadow-md">
-            <FaArrowLeft aria-hidden="true" /> Volver a {esGestion ? "Formularios de inscripción" : "Información de talleres"}
-          </Link>
-        </div>
+        {vieneDelMenu && (
+          <div className="mt-8 flex justify-center border-t border-slate-200 pt-6">
+            <Link to={volver} className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-6 py-2.5 text-sm font-semibold text-gray-700 shadow-sm transition hover:bg-gray-50 hover:shadow-md">
+              <FaArrowLeft aria-hidden="true" /> Volver a {esGestion ? "Formularios de inscripción" : "Información de talleres"}
+            </Link>
+          </div>
+        )}
       </div>
       <AutorizacionImagenesModal abierto={autorizacion} nombreAlumno={datos.nombre} procesando={procesando} onDecidir={confirmar} onVolver={() => setAutorizacion(false)} />
     </div>
