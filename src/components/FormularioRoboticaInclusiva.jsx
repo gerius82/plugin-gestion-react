@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { FaArrowLeft, FaWhatsapp } from "react-icons/fa";
 import AutorizacionImagenesModal from "./AutorizacionImagenesModal";
 
 const CICLO = "TDV_2027";
@@ -138,7 +139,7 @@ export default function FormularioRoboticaInclusiva() {
         if (completo) throw new Error(`El turno del ${completo.dia.toLowerCase()} está completo. Elegí otro día o contactanos.`);
         const payload = pendientes.map((dia) => ({
           alumno_id: alumnoId, ciclo_codigo: CICLO, curso_id: cursoId, curso_nombre: CURSO,
-          sede: SEDE, dia, hora: HORA, estado: "activa", lista_espera: false, fecha_inicio: "2027-01-04",
+          sede: SEDE, dia, hora: HORA, estado: "activa", lista_espera: false, fecha_inicio: "2027-01-11",
         }));
         const res = await fetch(`${base}/matriculas`, { method: "POST", headers: writeHeaders, body: JSON.stringify(payload) });
         if (!res.ok) throw new Error("La ficha se guardó, pero no se pudieron registrar todos los turnos. Contactanos antes de reenviar el formulario.");
@@ -171,6 +172,24 @@ export default function FormularioRoboticaInclusiva() {
         <h1 className="mt-2 text-3xl font-extrabold">Robótica Inclusiva</h1>
         <p className="mt-3 text-emerald-50">Fisherton · Eva Perón 8128 · Lunes y/o miércoles de 10:00 a 12:00 · 14 a 18 años</p>
       </div>
+      <section className="mt-5 rounded-2xl border border-emerald-100 bg-white p-5 text-slate-700 shadow-md sm:p-8" aria-labelledby="sobre-taller">
+        <h2 id="sobre-taller" className="text-xl font-bold text-slate-900">Un espacio para aprender a su manera</h2>
+        <p className="mt-3 leading-relaxed">
+          Esta propuesta de robótica y programación está destinada a adolescentes de 14 a 18 años dentro del espectro autista (TEA).
+          Respetamos los tiempos, intereses y necesidades de cada participante para que pueda aprender, crear y disfrutar de nuevas experiencias.
+        </p>
+        <p className="mt-3 leading-relaxed">
+          A través de construcciones con LEGO, programación y desafíos tecnológicos, buscamos favorecer la autonomía, la creatividad y el encuentro con otros. No se requieren conocimientos previos de robótica.
+        </p>
+        <div className="mt-5 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-950">
+          <p><strong>Comienzo:</strong> lunes 11 de enero de 2027. El taller se desarrolla durante enero y febrero.</p>
+          <p className="mt-1"><strong>Encuentros:</strong> lunes y/o miércoles, de 10:00 a 12:00, en Eva Perón 8128 (Fisherton).</p>
+          <p className="mt-1"><strong>Frecuencia:</strong> uno o dos días por semana, a elección de la familia.</p>
+        </div>
+        <a href="https://wa.me/5493412153057" target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-emerald-700 hover:underline">
+          <FaWhatsapp aria-hidden="true" /> Consultas por WhatsApp: 341 2153057
+        </a>
+      </section>
       <div className="mt-5 rounded-2xl bg-white p-5 shadow-md sm:p-8">
         {esGestion && <p className="mb-5 rounded-xl bg-blue-50 p-3 text-sm text-blue-900">Vista administrativa: podés completar una inscripción desde aquí.</p>}
         {estado === "cargando" && <p>Cargando formulario…</p>}
@@ -216,7 +235,7 @@ export default function FormularioRoboticaInclusiva() {
                 <p><strong>Responsable:</strong> {datos.responsable} · {datos.telefono} · {datos.email}</p>
                 <p><strong>Turnos:</strong> {dias.join(" y ")} de 10:00 a 12:00</p>
                 <p><strong>Sede:</strong> Fisherton, Eva Perón 8128</p>
-                <p><strong>Duración:</strong> enero y febrero de 2027</p>
+                <p><strong>Comienzo y duración:</strong> desde el 11 de enero hasta febrero de 2027</p>
                 {datos.comentarios && <p><strong>Comentarios:</strong> {datos.comentarios}</p>}
                 <p className="rounded-xl bg-emerald-50 p-3 text-sm">Al continuar podrás decidir sobre la autorización de fotos y videos. No se te pedirá un pago en este formulario.</p>
                 <div className="flex flex-wrap gap-3"><button type="button" disabled={procesando} onClick={() => setAutorizacion(true)} className="rounded-xl bg-emerald-700 px-5 py-3 font-bold text-white">Continuar</button><button type="button" disabled={procesando} onClick={() => setResumen(false)} className="rounded-xl bg-slate-200 px-5 py-3 font-semibold text-slate-800">Editar datos</button></div>
@@ -224,7 +243,11 @@ export default function FormularioRoboticaInclusiva() {
             )}
           </>
         )}
-        <Link to={volver} className="mt-7 inline-block text-sm font-semibold text-emerald-700 hover:underline">← Volver</Link>
+        <div className="mt-8 flex justify-center border-t border-slate-200 pt-6">
+          <Link to={volver} className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-6 py-2.5 text-sm font-semibold text-gray-700 shadow-sm transition hover:bg-gray-50 hover:shadow-md">
+            <FaArrowLeft aria-hidden="true" /> Volver a {esGestion ? "Formularios de inscripción" : "Información de talleres"}
+          </Link>
+        </div>
       </div>
       <AutorizacionImagenesModal abierto={autorizacion} nombreAlumno={datos.nombre} procesando={procesando} onDecidir={confirmar} onVolver={() => setAutorizacion(false)} />
     </div>
