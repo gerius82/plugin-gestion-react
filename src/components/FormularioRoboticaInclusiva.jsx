@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { FaArrowLeft, FaWhatsapp } from "react-icons/fa";
+import { FaArrowLeft } from "react-icons/fa";
 import AutorizacionImagenesModal from "./AutorizacionImagenesModal";
 
 const CICLO = "TDV_2027";
@@ -10,6 +10,9 @@ const HORA = "10:00 a 12:00";
 const DIAS = ["Lunes", "Miércoles"];
 const VERSION_AUTORIZACION = "2026-11-03-v1";
 const CUPO_POR_DIA = 7;
+const CUOTA_UN_DIA = 120000;
+const CUOTA_DOS_DIAS = 180000;
+const formatoPrecio = (importe) => `$${importe.toLocaleString("es-AR")}`;
 
 const normalizar = (valor) => String(valor || "").trim().toLocaleLowerCase("es-AR").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 const fechaArgentina = () => new Intl.DateTimeFormat("en-CA", {
@@ -34,6 +37,7 @@ export default function FormularioRoboticaInclusiva() {
   const [procesando, setProcesando] = useState(false);
   const [error, setError] = useState("");
   const [completado, setCompletado] = useState(false);
+  const cuotaMensual = dias.length === 2 ? CUOTA_DOS_DIAS : CUOTA_UN_DIA;
 
   useEffect(() => {
     let activo = true;
@@ -185,10 +189,8 @@ export default function FormularioRoboticaInclusiva() {
           <p><strong>Comienzo:</strong> lunes 11 de enero de 2027. El taller se desarrolla durante enero y febrero.</p>
           <p className="mt-1"><strong>Encuentros:</strong> lunes y/o miércoles, de 10:00 a 12:00, en Eva Perón 8128 (Fisherton).</p>
           <p className="mt-1"><strong>Frecuencia:</strong> uno o dos días por semana, a elección de la familia.</p>
+          <p className="mt-1"><strong>Cuota mensual:</strong> {formatoPrecio(CUOTA_UN_DIA)} por un día semanal o {formatoPrecio(CUOTA_DOS_DIAS)} por dos días semanales.</p>
         </div>
-        <a href="https://wa.me/5493412153057" target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-emerald-700 hover:underline">
-          <FaWhatsapp aria-hidden="true" /> Consultas por WhatsApp: 341 2153057
-        </a>
       </section>
       <div className="mt-5 rounded-2xl bg-white p-5 shadow-md sm:p-8">
         {esGestion && <p className="mb-5 rounded-xl bg-blue-50 p-3 text-sm text-blue-900">Vista administrativa: podés completar una inscripción desde aquí.</p>}
@@ -221,6 +223,9 @@ export default function FormularioRoboticaInclusiva() {
                   <legend className="pt-6 text-xl font-bold text-slate-900">Elegí uno o dos días</legend>
                   <p className="text-sm text-slate-600">Cada día tiene 7 lugares. Ambos turnos son de 10:00 a 12:00 en Fisherton.</p>
                   {DIAS.map((dia) => <label key={dia} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 ${dias.includes(dia) ? "border-emerald-500 bg-emerald-50" : "border-slate-200"}`}><input type="checkbox" checked={dias.includes(dia)} onChange={() => cambiarDia(dia)} className="h-5 w-5 accent-emerald-700" /><span className="font-semibold">{dia} · 10:00 a 12:00</span></label>)}
+                  <p className="rounded-xl bg-emerald-50 p-4 text-sm text-emerald-950" aria-live="polite">
+                    <strong>Cuota mensual:</strong> {dias.length ? `${formatoPrecio(cuotaMensual)} por ${dias.length === 1 ? "un día" : "dos días"} por semana` : `${formatoPrecio(CUOTA_UN_DIA)} por un día o ${formatoPrecio(CUOTA_DOS_DIAS)} por dos días por semana`}.
+                  </p>
                 </fieldset>
                 <label className="block border-t border-slate-200 pt-6 text-sm font-semibold text-slate-700">Comentarios o información adicional
                   <textarea value={datos.comentarios} onChange={(e) => setDatos((actual) => ({ ...actual, comentarios: e.target.value }))} rows="3" className="mt-1 block w-full rounded-xl border border-slate-300 p-3 text-base" />
@@ -234,6 +239,7 @@ export default function FormularioRoboticaInclusiva() {
                 <p><strong>Escuela:</strong> {datos.escuela || "No informada"}</p>
                 <p><strong>Responsable:</strong> {datos.responsable} · {datos.telefono} · {datos.email}</p>
                 <p><strong>Turnos:</strong> {dias.join(" y ")} de 10:00 a 12:00</p>
+                <p><strong>Cuota mensual:</strong> {formatoPrecio(cuotaMensual)}</p>
                 <p><strong>Sede:</strong> Fisherton, Eva Perón 8128</p>
                 <p><strong>Comienzo y duración:</strong> desde el 11 de enero hasta febrero de 2027</p>
                 {datos.comentarios && <p><strong>Comentarios:</strong> {datos.comentarios}</p>}
