@@ -164,45 +164,42 @@ export default function FormularioRoboticaInclusiva() {
       <input
         type={type} value={datos[id]} required={extra.required ?? true} min={extra.min} max={extra.max}
         onChange={(e) => setDatos((actual) => ({ ...actual, [id]: e.target.value }))}
-        className="mt-1 block w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-base text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-200"
+        className="mt-1 block w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-base text-gray-800 transition focus:border-green-400 focus:outline-none focus:ring-2 focus:ring-green-100"
       />
     </label>
   );
 
   return (
-    <div className="mx-auto w-full max-w-2xl pb-12">
-      <div className="rounded-3xl bg-gradient-to-br from-emerald-700 to-teal-700 p-6 text-white shadow-lg sm:p-8">
-        <p className="text-sm font-bold uppercase tracking-widest text-emerald-100">Enero y febrero 2027</p>
-        <h1 className="mt-2 text-3xl font-extrabold">Robótica Inclusiva</h1>
-        <p className="mt-3 text-emerald-50">Fisherton · Eva Perón 8128 · Lunes y/o miércoles de 10:00 a 12:00 · 14 a 18 años</p>
-      </div>
-      <section className="mt-5 rounded-2xl border border-emerald-100 bg-white p-5 text-slate-700 shadow-md sm:p-8" aria-labelledby="sobre-taller">
-        <h2 id="sobre-taller" className="text-xl font-bold text-slate-900">Un espacio para aprender a su manera</h2>
-        <p className="mt-3 leading-relaxed">
-          Esta propuesta de robótica y programación está destinada a adolescentes de 14 a 18 años dentro del espectro autista (TEA).
-          Respetamos los tiempos, intereses y necesidades de cada participante para que pueda aprender, crear y disfrutar de nuevas experiencias.
-        </p>
-        <p className="mt-3 leading-relaxed">
-          A través de construcciones con LEGO, programación y desafíos tecnológicos, buscamos favorecer la autonomía, la creatividad y el encuentro con otros. No se requieren conocimientos previos de robótica.
-        </p>
-        <div className="mt-5 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-950">
-          <p><strong>Comienzo:</strong> lunes 11 de enero de 2027. El taller se desarrolla durante enero y febrero.</p>
-          <p className="mt-1"><strong>Encuentros:</strong> lunes y/o miércoles, de 10:00 a 12:00, en Eva Perón 8128 (Fisherton).</p>
-          <p className="mt-1"><strong>Frecuencia:</strong> uno o dos días por semana, a elección de la familia.</p>
-          <p className="mt-1"><strong>Cuota mensual:</strong> {formatoPrecio(CUOTA_UN_DIA)} por un día semanal o {formatoPrecio(CUOTA_DOS_DIAS)} por dos días semanales.</p>
-        </div>
-      </section>
-      <div className="mt-5 rounded-2xl bg-white p-5 shadow-md sm:p-8">
+    <div className="mx-auto w-full max-w-2xl pb-12 text-gray-800">
+      <div className="rounded-2xl bg-white p-5 shadow-md sm:p-8">
+        <h1 className="mb-6 text-center text-2xl font-bold sm:text-3xl">Info e Inscripción · Robótica Inclusiva</h1>
+        <section className="mb-6 rounded-lg border-l-4 border-yellow-400 bg-yellow-50 p-4 shadow-sm" aria-labelledby="sobre-taller">
+          <h2 id="sobre-taller" className="mb-2 text-xl font-semibold text-yellow-700">🤖🌈 ¡Verano 2027 para crear a tu manera!</h2>
+          <p className="text-sm leading-relaxed text-gray-700">
+            Un espacio de robótica y programación para adolescentes de <strong>14 a 18 años dentro del espectro autista (TEA)</strong>.
+            Cada participante puede explorar a su ritmo, con sus intereses y su propia forma de aprender. 💙
+          </p>
+          <p className="mt-3 text-sm leading-relaxed text-gray-700">
+            Vamos a construir con LEGO, programar y resolver desafíos tecnológicos mientras compartimos nuevas experiencias.
+            <strong> ¡No hace falta saber robótica!</strong>
+          </p>
+          <ul className="mt-4 space-y-1 text-sm text-gray-800">
+            <li>📅 <strong>Cuándo:</strong> enero y febrero de 2027, desde el lunes 11 de enero.</li>
+            <li>🕙 <strong>Días y horario:</strong> lunes y/o miércoles de 10:00 a 12:00. Podés elegir uno o dos días por semana.</li>
+            <li>📍 <strong>Nos encontramos en:</strong> Eva Perón 8128, Fisherton.</li>
+            <li>💰 <strong>Cuota mensual:</strong> {formatoPrecio(CUOTA_UN_DIA)} por un día semanal o {formatoPrecio(CUOTA_DOS_DIAS)} por dos días semanales.</li>
+          </ul>
+        </section>
         {esGestion && <p className="mb-5 rounded-xl bg-blue-50 p-3 text-sm text-blue-900">Vista administrativa: podés completar una inscripción desde aquí.</p>}
         {estado === "cargando" && <p>Cargando formulario…</p>}
         {estado === "cerrado" && <p>La inscripción no está disponible en este momento.</p>}
         {estado === "sin-curso" && <p>El taller todavía no está configurado para recibir inscripciones.</p>}
         {estado === "error" && <p>No pudimos cargar el formulario. Probá nuevamente más tarde.</p>}
         {estado === "abierto" && completado && (
-          <div role="status" className="rounded-xl bg-emerald-50 p-5 text-emerald-900">
-            <h2 className="text-xl font-bold">Solicitud registrada</h2>
+          <div role="status" className="rounded-lg border-l-4 border-green-400 bg-green-50 p-5 text-green-900">
+            <h2 className="text-xl font-bold">🎉 ¡Solicitud registrada!</h2>
             <p className="mt-2">Anotamos a {datos.nombre.trim()} {datos.apellido.trim()} para {dias.join(" y ")} de 10:00 a 12:00 en Fisherton. Nos comunicaremos con la familia.</p>
-            <button type="button" className="mt-4 rounded-lg bg-emerald-700 px-4 py-2 text-white" onClick={() => { setDatos(datosIniciales); setDias([]); setCompletado(false); }}>Inscribir otro alumno</button>
+            <button type="button" className="mt-4 rounded-lg bg-green-500 px-4 py-2 font-semibold text-white transition hover:bg-green-600" onClick={() => { setDatos(datosIniciales); setDias([]); setCompletado(false); }}>Inscribir otro alumno</button>
           </div>
         )}
         {estado === "abierto" && !completado && (
@@ -211,40 +208,65 @@ export default function FormularioRoboticaInclusiva() {
             {!resumen ? (
               <form onSubmit={continuar} className="space-y-6">
                 <section className="space-y-4">
-                  <h2 className="text-xl font-bold text-slate-900">Datos del alumno</h2>
+                  <div className="rounded-lg bg-gray-50 p-4 shadow-sm">
+                    <h2 className="text-xl font-semibold">🧩 Datos del alumno</h2>
+                    <p className="text-sm text-gray-600">Contanos quién se suma a esta aventura.</p>
+                  </div>
                   <div className="grid gap-4 sm:grid-cols-2">{input("nombre", "Nombre")}{input("apellido", "Apellido")}{input("edad", "Edad", "number", { min: 14, max: 18 })}{input("escuela", "Escuela", "text", { required: false })}</div>
                 </section>
-                <section className="space-y-4 border-t border-slate-200 pt-6">
-                  <h2 className="text-xl font-bold text-slate-900">Datos del responsable</h2>
+                <section className="space-y-4">
+                  <div className="rounded-lg bg-gray-50 p-4 shadow-sm">
+                    <h2 className="text-xl font-semibold">👨‍👩‍👧 Datos del responsable</h2>
+                    <p className="text-sm text-gray-600">Así podemos comunicarnos con la familia.</p>
+                  </div>
                   {input("responsable", "Nombre del responsable")}
                   <div className="grid gap-4 sm:grid-cols-2">{input("telefono", "Teléfono de 10 dígitos", "tel")}{input("email", "Email", "email")}</div>
                 </section>
-                <fieldset className="space-y-3 border-t border-slate-200 pt-6">
-                  <legend className="pt-6 text-xl font-bold text-slate-900">Elegí uno o dos días</legend>
-                  <p className="text-sm text-slate-600">Cada día tiene 7 lugares. Ambos turnos son de 10:00 a 12:00 en Fisherton.</p>
-                  {DIAS.map((dia) => <label key={dia} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 ${dias.includes(dia) ? "border-emerald-500 bg-emerald-50" : "border-slate-200"}`}><input type="checkbox" checked={dias.includes(dia)} onChange={() => cambiarDia(dia)} className="h-5 w-5 accent-emerald-700" /><span className="font-semibold">{dia} · 10:00 a 12:00</span></label>)}
-                  <p className="rounded-xl bg-emerald-50 p-4 text-sm text-emerald-950" aria-live="polite">
+                <fieldset className="space-y-3">
+                  <legend className="w-full rounded-lg bg-gray-50 p-4 text-xl font-semibold shadow-sm">📅 Elegí los días</legend>
+                  <p className="text-sm text-gray-600">Podés elegir lunes, miércoles o ambos. Hay 7 lugares por día, de 10:00 a 12:00 en Fisherton.</p>
+                  {DIAS.map((dia) => <label key={dia} className={`flex cursor-pointer items-center gap-3 rounded-lg border p-4 transition ${dias.includes(dia) ? "border-green-400 bg-green-50" : "border-gray-200 hover:bg-gray-50"}`}><input type="checkbox" checked={dias.includes(dia)} onChange={() => cambiarDia(dia)} className="h-5 w-5 accent-green-500" /><span className="font-semibold">{dia} · 10:00 a 12:00</span></label>)}
+                  <p className="rounded-lg border-l-4 border-green-400 bg-green-50 p-4 text-sm text-green-950" aria-live="polite">
                     <strong>Cuota mensual:</strong> {dias.length ? `${formatoPrecio(cuotaMensual)} por ${dias.length === 1 ? "un día" : "dos días"} por semana` : `${formatoPrecio(CUOTA_UN_DIA)} por un día o ${formatoPrecio(CUOTA_DOS_DIAS)} por dos días por semana`}.
                   </p>
                 </fieldset>
-                <label className="block border-t border-slate-200 pt-6 text-sm font-semibold text-slate-700">Comentarios o información adicional
-                  <textarea value={datos.comentarios} onChange={(e) => setDatos((actual) => ({ ...actual, comentarios: e.target.value }))} rows="3" className="mt-1 block w-full rounded-xl border border-slate-300 p-3 text-base" />
+                <label className="block text-sm font-semibold text-gray-700">💬 ¿Querés contarnos algo más? (opcional)
+                  <textarea value={datos.comentarios} onChange={(e) => setDatos((actual) => ({ ...actual, comentarios: e.target.value }))} rows="3" className="mt-1 block w-full rounded-lg border border-gray-300 p-3 text-base focus:border-green-400 focus:outline-none focus:ring-2 focus:ring-green-100" />
                 </label>
-                <button type="submit" className="w-full rounded-xl bg-emerald-700 px-5 py-3 font-bold text-white hover:bg-emerald-800">Revisar solicitud</button>
+                <button type="submit" className="w-full rounded-lg bg-green-500 px-5 py-3 font-semibold text-white shadow transition hover:bg-green-600 sm:w-auto">Siguiente: revisar datos</button>
               </form>
             ) : (
-              <div className="space-y-4 text-slate-700">
-                <h2 className="text-xl font-bold text-slate-900">Revisá la solicitud</h2>
-                <p><strong>Alumno:</strong> {datos.nombre} {datos.apellido} · {datos.edad} años</p>
-                <p><strong>Escuela:</strong> {datos.escuela || "No informada"}</p>
-                <p><strong>Responsable:</strong> {datos.responsable} · {datos.telefono} · {datos.email}</p>
-                <p><strong>Turnos:</strong> {dias.join(" y ")} de 10:00 a 12:00</p>
-                <p><strong>Cuota mensual:</strong> {formatoPrecio(cuotaMensual)}</p>
-                <p><strong>Sede:</strong> Fisherton, Eva Perón 8128</p>
-                <p><strong>Comienzo y duración:</strong> desde el 11 de enero hasta febrero de 2027</p>
-                {datos.comentarios && <p><strong>Comentarios:</strong> {datos.comentarios}</p>}
-                <p className="rounded-xl bg-emerald-50 p-3 text-sm">Al continuar podrás decidir sobre la autorización de fotos y videos. No se te pedirá un pago en este formulario.</p>
-                <div className="flex flex-wrap gap-3"><button type="button" disabled={procesando} onClick={() => setAutorizacion(true)} className="rounded-xl bg-emerald-700 px-5 py-3 font-bold text-white">Continuar</button><button type="button" disabled={procesando} onClick={() => setResumen(false)} className="rounded-xl bg-slate-200 px-5 py-3 font-semibold text-slate-800">Editar datos</button></div>
+              <div className="space-y-4 text-gray-700">
+                <div className="rounded-lg bg-gray-50 p-4 shadow-sm">
+                  <h2 className="text-xl font-semibold text-gray-800">Resumen de inscripción</h2>
+                  <p className="text-sm text-gray-600">Revisá que esté todo bien antes de continuar.</p>
+                </div>
+                <div className="space-y-1 rounded-lg bg-gray-50 p-4 shadow-sm">
+                  <h3 className="font-semibold">🧩 Datos del alumno</h3>
+                  <p><strong>Nombre:</strong> {datos.nombre} {datos.apellido}</p>
+                  <p><strong>Edad:</strong> {datos.edad} años</p>
+                  <p><strong>Escuela:</strong> {datos.escuela || "No informada"}</p>
+                </div>
+                <div className="space-y-1 rounded-lg bg-gray-50 p-4 shadow-sm">
+                  <h3 className="font-semibold">👨‍👩‍👧 Datos del responsable</h3>
+                  <p><strong>Nombre:</strong> {datos.responsable}</p>
+                  <p><strong>Teléfono:</strong> {datos.telefono}</p>
+                  <p><strong>Email:</strong> {datos.email}</p>
+                </div>
+                <div className="space-y-1 rounded-lg bg-gray-50 p-4 shadow-sm">
+                  <h3 className="font-semibold">🤖 Taller elegido</h3>
+                  <p><strong>Días:</strong> {dias.join(" y ")} de 10:00 a 12:00</p>
+                  <p><strong>Sede:</strong> Fisherton, Eva Perón 8128</p>
+                  <p><strong>Duración:</strong> desde el 11 de enero hasta febrero de 2027</p>
+                  <p><strong>Cuota mensual:</strong> {formatoPrecio(cuotaMensual)}</p>
+                </div>
+                {datos.comentarios && <p className="rounded-lg bg-gray-50 p-4 shadow-sm"><strong>Comentarios:</strong> {datos.comentarios}</p>}
+                <div className="rounded-lg border-l-4 border-green-400 bg-green-50 p-4 text-sm">
+                  <h3 className="font-semibold">📸 Antes de enviar: fotos y videos</h3>
+                  <p className="mt-1">En el próximo paso podrás autorizarnos o no a compartir imágenes de las actividades. La decisión es voluntaria y no afecta la inscripción.</p>
+                  <p className="mt-2">No se te pedirá un pago en este formulario.</p>
+                </div>
+                <div className="flex flex-wrap gap-3"><button type="button" disabled={procesando} onClick={() => setAutorizacion(true)} className="rounded-lg bg-green-500 px-5 py-3 font-semibold text-white shadow transition hover:bg-green-600">Continuar a autorización de fotos</button><button type="button" disabled={procesando} onClick={() => setResumen(false)} className="rounded-lg bg-gray-200 px-5 py-3 font-semibold text-gray-800 transition hover:bg-gray-300">Editar datos</button></div>
               </div>
             )}
           </>
