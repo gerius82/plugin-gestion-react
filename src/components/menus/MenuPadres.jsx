@@ -6,7 +6,6 @@ export default function MenuPadres() {
   const [config, setConfig] = useState(null);
   const [cumplesHabilitado, setCumplesHabilitado] = useState(false);
   const [encuestaVisible, setEncuestaVisible] = useState(false);
-  const [coloniaVisible, setColoniaVisible] = useState(false);
 
   useEffect(() => {
     fetch("/config.json")
@@ -36,16 +35,6 @@ export default function MenuPadres() {
 
   useEffect(() => {
     if (!config) return;
-    fetch(`${config.supabaseUrl}/functions/v1/inscripcion-colonia-2027?action=status`, {
-      headers: { apikey: config.supabaseKey },
-    })
-      .then((response) => response.json())
-      .then((result) => setColoniaVisible(result?.visible === true))
-      .catch(() => setColoniaVisible(false));
-  }, [config]);
-
-  useEffect(() => {
-    if (!config) return;
     fetch(`${config.supabaseUrl}/functions/v1/encuesta-colonia-2027?action=status`, {
       headers: { apikey: config.supabaseKey },
     })
@@ -71,27 +60,6 @@ export default function MenuPadres() {
           </span>
         </div>
       </Link>
-
-      {coloniaVisible && (
-        <div className="relative">
-          <Link
-            to="/colonia2027"
-            className="bg-white border-l-8 border-sky-500 text-gray-800 rounded-xl p-5 shadow hover:shadow-md transition hover:scale-[1.02] text-left flex items-center gap-4"
-          >
-            <FaSun className="text-orange-500 text-3xl" />
-            <div className="flex flex-col gap-1">
-              <span className="font-semibold">Colonia Tecnológica de Verano 2027</span>
-              <span className="text-xs text-gray-500">Inscripción para enero y febrero · De 5 a 10 años</span>
-            </div>
-          </Link>
-          <span
-            className="absolute top-2 right-6 rounded-full border border-sky-200 bg-sky-100 px-3 py-1 text-xs font-bold text-sky-700 shadow-md animate-blink"
-            style={{ boxShadow: "0 0 10px rgba(14, 165, 233, 0.28)" }}
-          >
-            Nuevo
-          </span>
-        </div>
-      )}
 
       {encuestaVisible && (
         <Link

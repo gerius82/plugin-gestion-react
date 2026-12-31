@@ -44,7 +44,9 @@ export default function MenuFormulariosGestion() {
         );
         if (!res.ok) throw new Error(await res.text());
         const data = await res.json();
-        setCiclos((Array.isArray(data) ? data : []).filter((ciclo) => ciclo.codigo !== "TDV"));
+        setCiclos((Array.isArray(data) ? data : []).filter(
+          (ciclo) => ciclo.codigo === CICLO_VERANO && ciclo.activo
+        ));
       } catch (err) {
         console.error(err);
         setError("No pude cargar los formularios configurados.");

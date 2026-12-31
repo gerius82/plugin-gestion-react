@@ -34,18 +34,19 @@ export default function GestorCiclos() {
   const [mensaje, setMensaje] = useState("");
   const [guardando, setGuardando] = useState(false);
   const [guardandoEdit, setGuardandoEdit] = useState(false);
+  const [mostrarArchivados, setMostrarArchivados] = useState(false);
 
   const [nuevoCiclo, setNuevoCiclo] = useState(cicloInicial);
   const [cicloEditando, setCicloEditando] = useState(null);
 
   const ciclosOrdenados = useMemo(() => {
-    return [...ciclos].sort((a, b) => {
+    return ciclos.filter((ciclo) => mostrarArchivados || ciclo.activo).sort((a, b) => {
       const ordenA = a.orden ?? 9999;
       const ordenB = b.orden ?? 9999;
       if (ordenA !== ordenB) return ordenA - ordenB;
       return (a.nombre_publico || "").localeCompare(b.nombre_publico || "");
     });
-  }, [ciclos]);
+  }, [ciclos, mostrarArchivados]);
 
   // Cargar config.json
   useEffect(() => {
@@ -458,6 +459,14 @@ export default function GestorCiclos() {
       <div className="bg-white rounded-xl shadow-md border p-4">
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-lg font-semibold">Ciclos existentes</h2>
+          <label className="flex items-center gap-2 text-sm text-gray-600">
+            <input
+              type="checkbox"
+              checked={mostrarArchivados}
+              onChange={(event) => setMostrarArchivados(event.target.checked)}
+            />
+            Mostrar ciclos archivados
+          </label>
           {loading && (
             <span className="text-xs text-gray-500">Cargando...</span>
           )}

@@ -65,13 +65,11 @@ export default function MenuInscripcionPadres() {
         }
 
         const data = await resCiclos.json();
-        const lista = (Array.isArray(data) ? data : []).filter((ciclo) => ciclo.codigo !== "TDV");
+        const lista = (Array.isArray(data) ? data : []).filter(
+          (ciclo) => ciclo.codigo === CICLO_VERANO_ACTUAL && ciclo.activo
+        );
 
         lista.sort((a, b) => {
-          const prefA = a.codigo === "CICLO_2026" ? 0 : 1;
-          const prefB = b.codigo === "CICLO_2026" ? 0 : 1;
-          if (prefA !== prefB) return prefA - prefB;
-
           const ordA = a.orden ?? 9999;
           const ordB = b.orden ?? 9999;
           if (ordA !== ordB) return ordA - ordB;
@@ -98,12 +96,7 @@ export default function MenuInscripcionPadres() {
     const fechaEnFuturo = fechaIni && fechaIni > hoyISO;
     const habilitadoPorFecha = !fechaIni || !fechaEnFuturo;
     const habilitado = c.activo && habilitadoPorFecha;
-    const descripcionVisible =
-      c.codigo === "CICLO_2026"
-        ? "Taller de robótica y programación para el ciclo 2026. Puede comenzar en cualquier momento del año."
-        : c.codigo === CICLO_VERANO_ACTUAL
-        ? "Taller de verano para los meses de enero y febrero de 2027"
-        : c.descripcion;
+    const descripcionVisible = "Taller de verano para los meses de enero y febrero de 2027";
 
     const contenido = (
       <div
@@ -171,7 +164,7 @@ export default function MenuInscripcionPadres() {
       <div className="w-full max-w-xl">
         <h1 className="text-3xl font-bold text-center mb-2">Elegí el ciclo de inscripción</h1>
         <p className="text-center text-gray-600 mb-6">
-          Seleccioná si querés inscribirte al Taller de Verano o a un ciclo lectivo.
+          Elegí el taller de verano que te interesa.
         </p>
 
         {cargando && <div className="text-center text-gray-500 py-10">Cargando ciclos...</div>}
