@@ -53,7 +53,7 @@ export default function FichaGrillaTurnos() {
   const navigate = useNavigate();
   const [config, setConfig] = useState(null);
   const [cargando, setCargando] = useState(true);
-  const [tipoInscripcion, setTipoInscripcion] = useState("CICLO_2025");
+  const [tipoInscripcion, setTipoInscripcion] = useState("");
   const [ciclosDisponibles, setCiclosDisponibles] = useState([]);
   const [sede, setSede] = useState("");
   const [turnos, setTurnos] = useState([]);
@@ -79,26 +79,40 @@ export default function FichaGrillaTurnos() {
           Authorization: `Bearer ${config.supabaseKey}`,
         };
         const res = await fetch(
-          `${config.supabaseUrl}/rest/v1/ciclos?select=codigo,nombre_publico,activo,orden&order=orden.asc`,
+          `${config.supabaseUrl}/rest/v1/ciclos?select=codigo,nombre_publico,activo,fecha_fin,orden&order=orden.asc`,
           { headers }
         );
+        if (!res.ok) throw new Error("No se pudieron cargar los ciclos.");
         const data = await res.json();
-        const lista = Array.isArray(data) ? data : [];
+        const hoy = new Intl.DateTimeFormat("en-CA", {
+          timeZone: "America/Argentina/Buenos_Aires", year: "numeric", month: "2-digit", day: "2-digit",
+        }).format(new Date());
+        const lista = (Array.isArray(data) ? data : []).filter(
+          (ciclo) => ciclo.activo && (!ciclo.fecha_fin || ciclo.fecha_fin >= hoy)
+        );
         setCiclosDisponibles(lista);
-        if (!lista.length) return;
+        if (!lista.length) {
+          setTipoInscripcion("");
+          setTurnos([]);
+          setMatriculas([]);
+          setCargando(false);
+          return;
+        }
         const actual = lista.some((c) => c.codigo === tipoInscripcion);
         if (!actual) {
-          const activo = lista.find((c) => c.activo) || lista[0];
-          setTipoInscripcion(activo?.codigo || "");
+          setTipoInscripcion(lista[0].codigo);
         }
       } catch {
         setCiclosDisponibles([]);
+        setTurnos([]);
+        setMatriculas([]);
+        setCargando(false);
       }
     })();
   }, [config, tipoInscripcion]);
 
   useEffect(() => {
-    if (!config) return;
+    if (!config || !tipoInscripcion) return;
     (async () => {
       try {
         setCargando(true);

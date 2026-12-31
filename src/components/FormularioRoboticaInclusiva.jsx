@@ -3,7 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { FaArrowLeft } from "react-icons/fa";
 import AutorizacionImagenesModal from "./AutorizacionImagenesModal";
 
-const CICLO = "TDV_2027";
+const CICLO = "RI_2027";
 const CURSO = "Robótica Inclusiva";
 const SEDE = "Fisherton";
 const HORA = "10:00 a 12:00";

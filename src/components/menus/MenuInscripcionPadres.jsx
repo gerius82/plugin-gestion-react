@@ -18,6 +18,10 @@ const meses = [
 ];
 
 const CICLO_VERANO_ACTUAL = "TDV_2027";
+const CICLO_INCLUSIVA = "RI_2027";
+const fechaArgentina = () => new Intl.DateTimeFormat("en-CA", {
+  timeZone: "America/Argentina/Buenos_Aires", year: "numeric", month: "2-digit", day: "2-digit",
+}).format(new Date());
 
 function formatearFechaLarga(iso) {
   if (!iso) return "";
@@ -28,6 +32,7 @@ function formatearFechaLarga(iso) {
 }
 
 function getRutaFormulario(codigo) {
+  if (codigo === CICLO_INCLUSIVA) return "/robotica-inclusiva?origen=padres";
   if (codigo === CICLO_VERANO_ACTUAL) {
     return "/formulario-verano?origen=padres";
   }
@@ -35,6 +40,7 @@ function getRutaFormulario(codigo) {
 }
 
 function getIcono(codigo) {
+  if (codigo === CICLO_INCLUSIVA) return <FaRobot className="text-emerald-600 text-3xl" />;
   if (codigo === CICLO_VERANO_ACTUAL) return <FaSun className="text-yellow-500 text-3xl" />;
   return <FaCalendarAlt className="text-gray-500 text-3xl" />;
 }
@@ -65,8 +71,10 @@ export default function MenuInscripcionPadres() {
         }
 
         const data = await resCiclos.json();
+        const hoy = fechaArgentina();
         const lista = (Array.isArray(data) ? data : []).filter(
-          (ciclo) => ciclo.codigo === CICLO_VERANO_ACTUAL && ciclo.activo
+          (ciclo) => [CICLO_VERANO_ACTUAL, CICLO_INCLUSIVA].includes(ciclo.codigo)
+            && ciclo.activo && (!ciclo.fecha_fin || ciclo.fecha_fin >= hoy)
         );
 
         lista.sort((a, b) => {
@@ -89,20 +97,24 @@ export default function MenuInscripcionPadres() {
     })();
   }, []);
 
-  const hoyISO = new Date().toISOString().split("T")[0];
+  const hoyISO = fechaArgentina();
 
   const renderCard = (c) => {
     const fechaIni = c.fecha_inicio || null;
     const fechaEnFuturo = fechaIni && fechaIni > hoyISO;
     const habilitadoPorFecha = !fechaIni || !fechaEnFuturo;
     const habilitado = c.activo && habilitadoPorFecha;
-    const descripcionVisible = "Taller de verano para los meses de enero y febrero de 2027";
+    const descripcionVisible = c.codigo === CICLO_INCLUSIVA
+      ? "Robótica y programación inclusiva (TEA) · 14 a 18 años · Fisherton · Lunes y/o miércoles de 10 a 12 h"
+      : "Taller de verano para los meses de enero y febrero de 2027";
 
     const contenido = (
       <div
         className={`relative flex items-center gap-4 p-4 rounded-2xl border shadow-sm transition ${
           habilitado
-            ? "bg-white border-yellow-300 hover:shadow-md hover:border-yellow-400"
+            ? c.codigo === CICLO_INCLUSIVA
+              ? "bg-white border-emerald-300 hover:shadow-md hover:border-emerald-400"
+              : "bg-white border-yellow-300 hover:shadow-md hover:border-yellow-400"
             : "bg-gray-100 border-gray-200 text-gray-400"
         }`}
       >
@@ -178,12 +190,6 @@ export default function MenuInscripcionPadres() {
         {!cargando && !error && ciclos.length > 0 && (
           <div className="space-y-3 mb-8">
             {ciclos.map(renderCard)}
-            {ciclos.some((c) => c.codigo === CICLO_VERANO_ACTUAL && c.activo && (!c.fecha_inicio || c.fecha_inicio <= hoyISO) && (!c.fecha_fin || c.fecha_fin >= hoyISO)) && (
-              <Link to="/robotica-inclusiva?origen=padres" className="flex items-center gap-4 rounded-2xl border border-emerald-300 bg-white p-4 shadow-sm transition hover:border-emerald-500 hover:shadow-md">
-                <FaRobot className="ml-2 shrink-0 text-3xl text-emerald-600" />
-                <span><span className="block text-lg text-gray-900">Robótica Inclusiva</span><span className="text-sm text-gray-600">Enero y febrero 2027 · Fisherton · Lunes y/o miércoles de 10 a 12 h · 14 a 18 años</span></span>
-              </Link>
-            )}
           </div>
         )}
 

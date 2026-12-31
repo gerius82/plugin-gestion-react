@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { FaArrowLeft, FaCalendarAlt, FaEye, FaRobot, FaSun } from "react-icons/fa";
 
 const CICLO_VERANO = "TDV_2027";
+const CICLO_INCLUSIVA = "RI_2027";
 
 const fechaArgentina = () =>
   new Intl.DateTimeFormat("en-CA", {
@@ -45,7 +46,7 @@ export default function MenuFormulariosGestion() {
         if (!res.ok) throw new Error(await res.text());
         const data = await res.json();
         setCiclos((Array.isArray(data) ? data : []).filter(
-          (ciclo) => ciclo.codigo === CICLO_VERANO && ciclo.activo
+          (ciclo) => [CICLO_VERANO, CICLO_INCLUSIVA].includes(ciclo.codigo) && ciclo.activo
         ));
       } catch (err) {
         console.error(err);
@@ -87,7 +88,7 @@ export default function MenuFormulariosGestion() {
 
       {!cargando && !error && (
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-          <Link to="/robotica-inclusiva?origen=gestion" className="group rounded-2xl border-l-8 border-emerald-500 bg-white p-5 shadow-md transition hover:-translate-y-0.5 hover:shadow-xl">
+          {ciclos.some((ciclo) => ciclo.codigo === CICLO_INCLUSIVA) && <Link to="/robotica-inclusiva?origen=gestion" className="group rounded-2xl border-l-8 border-emerald-500 bg-white p-5 shadow-md transition hover:-translate-y-0.5 hover:shadow-xl">
             <div className="flex items-start gap-4">
               <FaRobot className="mt-1 shrink-0 text-3xl text-emerald-600" />
               <div>
@@ -96,8 +97,8 @@ export default function MenuFormulariosGestion() {
                 <span className="mt-4 inline-flex items-center gap-2 font-semibold text-emerald-700"><FaEye /> Ver formulario</span>
               </div>
             </div>
-          </Link>
-          {ciclos.map((ciclo) => {
+          </Link>}
+          {ciclos.filter((ciclo) => ciclo.codigo === CICLO_VERANO).map((ciclo) => {
             const futura = ciclo.fecha_inicio && ciclo.fecha_inicio > hoy;
             const finalizada = ciclo.fecha_fin && ciclo.fecha_fin < hoy;
             const publicada = Boolean(ciclo.activo && !futura && !finalizada);
