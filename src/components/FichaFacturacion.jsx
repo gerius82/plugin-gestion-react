@@ -344,7 +344,11 @@ export default function FichaFacturacion() {
         const ok = (data.resultados || []).filter((r) => r.ok).length;
         const fallidos = (data.resultados || []).filter((r) => !r.ok);
         const detalle = fallidos.map((r) => `Pago #${r.pago_id}: ${r.error}`).join(" | ");
-        setMensaje(`Facturación terminada. OK: ${ok}. Error: ${fallidos.length}.${detalle ? ` ${detalle}` : ""}`);
+        setMensaje(
+          ok === 0 && fallidos.length
+            ? `No se emitió ninguna factura. ${detalle}`
+            : `Facturación terminada. OK: ${ok}. Error: ${fallidos.length}.${detalle ? ` ${detalle}` : ""}`
+        );
         limpiarSeleccion();
         await cargarPagos(true);
       } catch (err) {
