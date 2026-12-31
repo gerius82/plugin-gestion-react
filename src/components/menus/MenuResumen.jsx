@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { FaCalendarDay, FaCalendarAlt, FaChartPie,FaCheckCircle, FaExclamationCircle, FaUserPlus, FaUsers,FaFileSignature, FaUserMinus, FaDollarSign, FaInfoCircle } from "react-icons/fa";
+import BalanceAnual from "../BalanceAnual";
 
 const CUOTA_NORMAL_DEFAULT = 60000;
 const PROMO_DESCUENTO_DEFAULT = 10;
@@ -23,7 +24,7 @@ export default function FichaResumenes() {
         </button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-5 gap-3 mb-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 mb-6">
         <TabButton
           icon={<FaCalendarDay />}
           label="Resumen diario"
@@ -37,6 +38,13 @@ export default function FichaResumenes() {
           active={tab === "mensual"}
           onClick={() => setTab("mensual")}
           color="blue"
+        />
+        <TabButton
+          icon={<FaChartPie />}
+          label="Balance anual"
+          active={tab === "anual"}
+          onClick={() => setTab("anual")}
+          color="green"
         />
         <TabButton
           icon={<FaChartPie />}
@@ -64,6 +72,7 @@ export default function FichaResumenes() {
       <div className="bg-white rounded-xl shadow-sm border p-4 md:p-6">
         {tab === "diario" && <PanelDiario />}
         {tab === "mensual" && <PanelMensual />}
+        {tab === "anual" && <BalanceAnual />}
         {tab === "gastos" && <PanelGastos />}
         {tab === "asignacion" && <PanelAsignacionProfes />}
         {tab === "gastos-fijos" && <PanelGastosFijos />}
