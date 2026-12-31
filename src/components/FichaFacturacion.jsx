@@ -342,12 +342,13 @@ export default function FichaFacturacion() {
         }
 
         const ok = (data.resultados || []).filter((r) => r.ok).length;
-        const fallidos = (data.resultados || []).filter((r) => !r.ok);
+        const omitidos = (data.resultados || []).filter((r) => r.omitido);
+        const fallidos = (data.resultados || []).filter((r) => !r.ok && !r.omitido);
         const detalle = fallidos.map((r) => `Pago #${r.pago_id}: ${r.error}`).join(" | ");
         setMensaje(
           ok === 0 && fallidos.length
-            ? `No se emitió ninguna factura. ${detalle}`
-            : `Facturación terminada. OK: ${ok}. Error: ${fallidos.length}.${detalle ? ` ${detalle}` : ""}`
+            ? `No se emitió ninguna factura. No intentados: ${omitidos.length}. ${detalle}`
+            : `Facturación terminada. OK: ${ok}. Error: ${fallidos.length}. No intentados: ${omitidos.length}.${detalle ? ` ${detalle}` : ""}`
         );
         limpiarSeleccion();
         await cargarPagos(true);
@@ -613,7 +614,7 @@ export default function FichaFacturacion() {
                         </td>
                         <td className="px-4 py-3 align-top">
                           <div>{pago.concepto}</div>
-                          {pago.factura_numero ? (
+                          {pago.factura_numero && ["generado", "homologacion_generado"].includes(pago.estado) ? (
                             <div className="text-xs text-gray-500">
                               Factura {pago.factura_emisor_cuit ? `CUIT ${pago.factura_emisor_cuit} · PV ${pago.factura_punto_venta} · Nº ` : "#"}{pago.factura_numero}
                             </div>
