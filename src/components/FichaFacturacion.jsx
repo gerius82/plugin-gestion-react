@@ -44,6 +44,30 @@ const toHeaders = (cfg) => ({
   "Content-Type": "application/json",
 });
 
+const leerJsonConReintentos = async (url, options = {}) => {
+  for (let intento = 0; intento < 3; intento += 1) {
+    try {
+      const response = await fetch(url, {
+        ...options,
+        signal: AbortSignal.timeout(15000),
+      });
+      if (!response.ok) {
+        if ((response.status === 429 || response.status >= 500) && intento < 2) {
+          await new Promise((resolve) => setTimeout(resolve, 700 * (intento + 1)));
+          continue;
+        }
+        throw new Error(`HTTP ${response.status} al consultar pagos`);
+      }
+      return response.json();
+    } catch (error) {
+      if (intento === 2 || !(error instanceof TypeError || error?.name === "TimeoutError")) {
+        throw error;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 700 * (intento + 1)));
+    }
+  }
+};
+
 const normalizarEstado = (pago) => {
   const valor = (
     pago.factura_estado ||
@@ -105,7 +129,7 @@ export default function FichaFacturacion() {
     if (!silencioso) setCargando(true);
     setActualizando(silencioso);
     try {
-      const cfg = config || (await (await fetch("/config.json")).json());
+      const cfg = config || (await leerJsonConReintentos("/config.json"));
       if (!config) setConfig(cfg);
 
       const select = [
@@ -143,8 +167,9 @@ export default function FichaFacturacion() {
         url.searchParams.set("limit", String(batchSize));
         url.searchParams.set("offset", String(offset));
 
-        const response = await fetch(url.toString(), { headers: toHeaders(cfg) });
-        const data = await response.json();
+        const data = await leerJsonConReintentos(url.toString(), {
+          headers: toHeaders(cfg),
+        });
         const lote = Array.isArray(data) ? data : [];
         todosLosPagos = todosLosPagos.concat(lote);
 
@@ -153,9 +178,15 @@ export default function FichaFacturacion() {
       }
 
       setPagos(todosLosPagos);
+      setMensaje((anterior) =>
+        anterior.startsWith("Error cargando pagos:") ? "" : anterior
+      );
     } catch (err) {
       console.error("Error cargando pagos para facturacion", err);
-      setMensaje(`Error cargando pagos: ${err}`);
+      setMensaje(
+        `Error cargando pagos: no se pudo conectar tras varios intentos. ` +
+          `Revisá tu conexión y tocá Actualizar. Detalle: ${err.message || err}`
+      );
     } finally {
       setCargando(false);
       setActualizando(false);
