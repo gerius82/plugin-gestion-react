@@ -177,12 +177,11 @@ export default function FormularioRoboticaInclusiva() {
         <section className="mb-6 rounded-lg border-l-4 border-yellow-400 bg-yellow-50 p-4 shadow-sm" aria-labelledby="sobre-taller">
           <h2 id="sobre-taller" className="mb-2 text-xl font-semibold text-yellow-700">🤖🌈 ¡Verano 2027 para crear a tu manera!</h2>
           <p className="text-sm leading-relaxed text-gray-700">
-            Un espacio de robótica y programación para adolescentes de <strong>14 a 18 años dentro del espectro autista (TEA)</strong>.
-            Cada participante puede explorar a su ritmo, con sus intereses y su propia forma de aprender. 💙
+            En Plugin creemos que cada persona tiene su propia manera de aprender, crear y descubrir el mundo.
+            Por eso, este verano abrimos un espacio de robótica y programación inclusiva para adolescentes de 14 a 18 años dentro del espectro autista (TEA), respetando sus tiempos, intereses y diferentes formas de explorar y relacionarse con el mundo. 💙
           </p>
           <p className="mt-3 text-sm leading-relaxed text-gray-700">
-            Vamos a construir con LEGO, programar y resolver desafíos tecnológicos mientras compartimos nuevas experiencias.
-            <strong> ¡No hace falta saber robótica!</strong>
+            Vamos a construir con LEGO, programar, jugar y resolver desafíos tecnológicos para favorecer la autonomía, la confianza y el disfrute de compartir nuevas experiencias, en un ambiente de respeto y acompañamiento. ¡No hace falta saber robótica!
           </p>
           <ul className="mt-4 space-y-1 text-sm text-gray-800">
             <li>📅 <strong>Cuándo:</strong> enero y febrero de 2027, desde el lunes 11 de enero.</li>
