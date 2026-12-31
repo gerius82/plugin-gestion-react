@@ -97,6 +97,9 @@ export default function FichaFacturacion() {
   const [cambiandoModo, setCambiandoModo] = useState(false);
   const [mensaje, setMensaje] = useState("");
   const [modoOperacion, setModoOperacion] = useState("produccion");
+  const [emisores, setEmisores] = useState([]);
+  const [emisorId, setEmisorId] = useState("plugin");
+  const [enviando, setEnviando] = useState(false);
 
   const cargarPagos = async (silencioso = false) => {
     if (!silencioso) setCargando(true);
@@ -117,6 +120,9 @@ export default function FichaFacturacion() {
         "factura_estado",
         "factura_numero",
         "factura_error",
+        "factura_emisor_cuit",
+        "factura_punto_venta",
+        "factura_cae",
         "inscripciones(nombre,apellido)",
       ].join(",");
 
@@ -171,8 +177,15 @@ export default function FichaFacturacion() {
         if (response.ok && data?.ok && data?.data?.modo_operacion) {
           setModoOperacion(data.data.modo_operacion);
         }
+        const emisoresResponse = await fetch(`${apiUrl}/emisores`);
+        const emisoresData = await emisoresResponse.json();
+        if (!emisoresResponse.ok || !emisoresData?.ok) {
+          throw new Error(emisoresData?.error || "No se pudieron cargar los emisores");
+        }
+        setEmisores(emisoresData.emisores || []);
       } catch {
-        // fallback silencioso
+        setEmisores([]);
+        setMensaje("El facturador local no está disponible o no tiene configurados ambos emisores.");
       }
     };
     cargarModo();
@@ -228,7 +241,7 @@ export default function FichaFacturacion() {
         .filter(
           (pago) =>
             seleccionados[pago.id] &&
-            pago.estado !== "generado" &&
+            pago.estado !== "generado" && pago.estado !== "generando" &&
             !(pago.estado === "homologacion_generado" && modoOperacion !== "produccion")
         )
         .map((pago) => pago.id),
@@ -238,7 +251,7 @@ export default function FichaFacturacion() {
   const totalSeleccionado = useMemo(
     () =>
       pagosFiltrados.reduce((acc, pago) => {
-        if (!seleccionados[pago.id] || pago.estado === "generado") return acc;
+        if (!seleccionados[pago.id] || pago.estado === "generado" || pago.estado === "generando") return acc;
         if (pago.estado === "homologacion_generado" && modoOperacion !== "produccion") return acc;
         return acc + Number(pago.monto_total || 0);
       }, 0),
@@ -267,7 +280,7 @@ export default function FichaFacturacion() {
   const seleccionarPendientes = () => {
     const siguientes = {};
     pagosFiltrados.forEach((pago) => {
-      if (pago.estado === "generado") return;
+      if (pago.estado === "generado" || pago.estado === "generando") return;
       if (pago.estado === "homologacion_generado" && modoOperacion !== "produccion") return;
       siguientes[pago.id] = true;
     });
@@ -285,6 +298,12 @@ export default function FichaFacturacion() {
   };
 
   const handleEnviar = () => {
+    if (enviando) return;
+    const emisor = emisores.find((item) => item.id === emisorId);
+    if (!emisor) {
+      setMensaje("Elegí un emisor disponible antes de facturar.");
+      return;
+    }
     if (!idsSeleccionados.length) {
       setMensaje("Selecciona al menos un pago pendiente para facturar.");
       return;
@@ -293,15 +312,15 @@ export default function FichaFacturacion() {
       setMensaje("Elegí­ un mes especí­fico para facturar e informar el perí­odo correcto.");
       return;
     }
-    if (!idsSeleccionados.length) {
-      setMensaje("Seleccioná al menos un pago pendiente para facturar.");
-      return;
-    }
+    if (modoOperacion === "produccion" && !window.confirm(
+      `Vas a emitir ${idsSeleccionados.length} factura(s) reales a nombre de ${emisor.nombre} (CUIT ${emisor.cuit}, PV ${emisor.pto_vta}). Confirmá que esos ingresos corresponden a este emisor. ¿Continuar?`
+    )) return;
 
     const enviar = async () => {
       try {
+        setEnviando(true);
         setMensaje(
-          `Enviando ${idsSeleccionados.length} pago(s) a facturar para el perí­odo ${periodoFacturado.etiqueta}...`
+          `Enviando ${idsSeleccionados.length} pago(s) a facturar con ${emisor.nombre} para el período ${periodoFacturado.etiqueta}...`
         );
         const apiUrl = config?.facturacionApiUrl || "http://127.0.0.1:8787";
         const response = await fetch(`${apiUrl}/facturar`, {
@@ -309,6 +328,7 @@ export default function FichaFacturacion() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             pago_ids: idsSeleccionados,
+            emisor_id: emisorId,
             periodo_facturado: periodoFacturado.yyyyMm,
             periodo_anio: periodoFacturado.anio,
             periodo_mes: periodoFacturado.mes,
@@ -322,12 +342,15 @@ export default function FichaFacturacion() {
         }
 
         const ok = (data.resultados || []).filter((r) => r.ok).length;
-        const error = (data.resultados || []).filter((r) => !r.ok).length;
-        setMensaje(`Facturación terminada. OK: ${ok}. Error: ${error}.`);
+        const fallidos = (data.resultados || []).filter((r) => !r.ok);
+        const detalle = fallidos.map((r) => `Pago #${r.pago_id}: ${r.error}`).join(" | ");
+        setMensaje(`Facturación terminada. OK: ${ok}. Error: ${fallidos.length}.${detalle ? ` ${detalle}` : ""}`);
         limpiarSeleccion();
         await cargarPagos(true);
       } catch (err) {
         setMensaje(`Error al conectar con el backend de facturación: ${err}`);
+      } finally {
+        setEnviando(false);
       }
     };
 
@@ -414,6 +437,28 @@ export default function FichaFacturacion() {
                     <option value="produccion">Producción</option>
                   </select>
                 </div>
+              </div>
+
+              <div className="md:col-span-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+                <label htmlFor="emisor-factura" className="block text-sm font-medium text-gray-800 mb-2">
+                  Emitir factura a nombre de
+                </label>
+                <select
+                  id="emisor-factura"
+                  className="w-full border border-gray-300 rounded p-2 bg-white"
+                  value={emisorId}
+                  onChange={(e) => setEmisorId(e.target.value)}
+                  disabled={!emisores.length || enviando}
+                >
+                  {emisores.length ? emisores.map((emisor) => (
+                    <option key={emisor.id} value={emisor.id}>
+                      {emisor.nombre} · CUIT {emisor.cuit} · PV {emisor.pto_vta}
+                    </option>
+                  )) : <option value="plugin">Facturador local no disponible</option>}
+                </select>
+                <p className="mt-2 text-xs text-gray-600">
+                  Elegí el emisor al que corresponde cada ingreso. Si hay pagos de ambos, facturalos en tandas separadas.
+                </p>
               </div>
 
               <div>
@@ -545,7 +590,7 @@ export default function FichaFacturacion() {
                 <tbody>
                   {pagosFiltrados.map((pago) => {
                     const bloqueado =
-                      pago.estado === "generado" ||
+                      pago.estado === "generado" || pago.estado === "generando" ||
                       (pago.estado === "homologacion_generado" && modoOperacion !== "produccion");
                     return (
                       <tr key={pago.id} className="border-t">
@@ -566,7 +611,7 @@ export default function FichaFacturacion() {
                           <div>{pago.concepto}</div>
                           {pago.factura_numero ? (
                             <div className="text-xs text-gray-500">
-                              Factura #{pago.factura_numero}
+                              Factura {pago.factura_emisor_cuit ? `CUIT ${pago.factura_emisor_cuit} · PV ${pago.factura_punto_venta} · Nº ` : "#"}{pago.factura_numero}
                             </div>
                           ) : null}
                         </td>
@@ -617,9 +662,10 @@ export default function FichaFacturacion() {
               </p>
               <button
                 onClick={handleEnviar}
+                disabled={enviando || !emisores.length || !idsSeleccionados.length}
                 className="bg-green-500 hover:bg-green-600 text-white font-semibold py-2 px-5 rounded shadow"
               >
-                Enviar a facturar
+                {enviando ? "Facturando..." : "Enviar a facturar"}
               </button>
             </div>
           </>
